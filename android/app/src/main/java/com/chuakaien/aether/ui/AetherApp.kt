@@ -484,6 +484,52 @@ private fun CarNowPlayingDock(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     horizontalAlignment = if (showHeroArt) Alignment.CenterHorizontally else Alignment.Start,
                 ) {
+                    val trackBanner: @Composable () -> Unit = {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color.White.copy(alpha = 0.06f),
+                            border = BorderStroke(1.dp, AetherColors.Border),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.MusicNote,
+                                    contentDescription = null,
+                                    tint = if (playback.errorMessage != null) AetherColors.Warning
+                                    else if (playback.nowPlaying != null) AetherColors.AccentText
+                                    else AetherColors.Muted,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                val displayLine = when {
+                                    playback.errorMessage != null -> playback.errorMessage
+                                    !playback.nowPlaying.isNullOrBlank() -> playback.nowPlaying
+                                    station != null -> station.genre
+                                    else -> "Tap any station or press Play to resume"
+                                }
+                                Text(
+                                    text = displayLine,
+                                    color = when {
+                                        playback.errorMessage != null -> AetherColors.Warning
+                                        !playback.nowPlaying.isNullOrBlank() -> AetherColors.Text
+                                        else -> AetherColors.Muted
+                                    },
+                                    fontSize = 14.sp,
+                                    fontWeight = if (!playback.nowPlaying.isNullOrBlank()) FontWeight.Medium else FontWeight.Normal,
+                                    maxLines = 1,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .basicMarquee(iterations = Int.MAX_VALUE),
+                                )
+                            }
+                        }
+                    }
+
                     if (showHeroArt) {
                         EqualizerBadge(
                             status = playback.status,
@@ -491,6 +537,7 @@ private fun CarNowPlayingDock(
                             artwork = playback.artworkBitmap,
                             cornerRadius = 20.dp,
                         )
+                        trackBanner()
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -535,6 +582,7 @@ private fun CarNowPlayingDock(
                                 )
                             }
                         }
+                        trackBanner()
                     }
 
                     if (station != null) {
@@ -555,54 +603,9 @@ private fun CarNowPlayingDock(
                                 fontSize = 13.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false),
+                                modifier = Modifier.weight(1f),
                             )
                             QualityPill(formatStr = station.format)
-                        }
-                    }
-
-                    // Live Track / Error Banner
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color.White.copy(alpha = 0.06f),
-                        border = BorderStroke(1.dp, AetherColors.Border),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.MusicNote,
-                                contentDescription = null,
-                                tint = if (playback.errorMessage != null) AetherColors.Warning
-                                else if (playback.nowPlaying != null) AetherColors.AccentText
-                                else AetherColors.Muted,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            val displayLine = when {
-                                playback.errorMessage != null -> playback.errorMessage
-                                !playback.nowPlaying.isNullOrBlank() -> playback.nowPlaying
-                                station != null -> station.genre
-                                else -> "Tap any station or press Play to resume"
-                            }
-                            Text(
-                                text = displayLine,
-                                color = when {
-                                    playback.errorMessage != null -> AetherColors.Warning
-                                    !playback.nowPlaying.isNullOrBlank() -> AetherColors.Text
-                                    else -> AetherColors.Muted
-                                },
-                                fontSize = 14.sp,
-                                fontWeight = if (!playback.nowPlaying.isNullOrBlank()) FontWeight.Medium else FontWeight.Normal,
-                                maxLines = 1,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .basicMarquee(iterations = Int.MAX_VALUE),
-                            )
                         }
                     }
                 }
