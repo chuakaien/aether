@@ -60,7 +60,7 @@ pub struct StreamProxy {
 }
 
 impl StreamProxy {
-    pub fn start() -> Result<Self, String> {
+    pub fn bind() -> Result<(Self, std::net::TcpListener), String> {
         let std_listener = std::net::TcpListener::bind("127.0.0.1:0")
             .map_err(|e| format!("Failed to bind local stream proxy: {e}"))?;
         std_listener
@@ -73,18 +73,31 @@ impl StreamProxy {
 
         let token = generate_token();
         let telemetry = Arc::new(ProxyTelemetry::default());
-        let client = reqwest::Client::builder()
-            .user_agent(concat!("Aether/", env!("CARGO_PKG_VERSION")))
-            .connect_timeout(std::time::Duration::from_secs(10))
-            .redirect(reqwest::redirect::Policy::limited(10))
-            .build()
-            .map_err(|e| format!("Failed to build proxy HTTP client: {e}"))?;
 
-        let srv_token = token.clone();
-        let srv_telemetry = telemetry.clone();
-        let proxy_origin = format!("http://127.0.0.1:{port}");
+        Ok((
+            Self {
+                port,
+                token,
+                telemetry,
+            },
+            std_listener,
+        ))
+    }
+
+    pub fn spawn_server(&self, std_listener: std::net::TcpListener) {
+        let srv_token = self.token.clone();
+        let srv_telemetry = self.telemetry.clone();
+        let proxy_origin = format!("http://127.0.0.1:{}", self.port);
 
         tauri::async_runtime::spawn(async move {
+            let Ok(client) = reqwest::Client::builder()
+                .user_agent(concat!("Aether/", env!("CARGO_PKG_VERSION")))
+                .connect_timeout(std::time::Duration::from_secs(10))
+                .redirect(reqwest::redirect::Policy::limited(10))
+                .build()
+            else {
+                return;
+            };
             let Ok(listener) = TcpListener::from_std(std_listener) else {
                 return;
             };
@@ -101,12 +114,6 @@ impl StreamProxy {
                 });
             }
         });
-
-        Ok(Self {
-            port,
-            token,
-            telemetry,
-        })
     }
 
     pub fn build_url(&self, session_id: u64, target_url: &str) -> String {

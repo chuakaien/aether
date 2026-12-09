@@ -70,6 +70,7 @@ enum AudioCommand {
 }
 
 struct InnerState {
+    hydrated: bool,
     stations: Vec<Station>,
     favorites: Vec<String>,
     settings: UserSettings,
@@ -315,8 +316,20 @@ fn show_widget_internal(app: &AppHandle, state: &AppState) {
     }
 }
 
+fn ensure_hydrated(app: &AppHandle, state: &AppState) -> Vec<Station> {
+    let mut guard = state.inner.lock().unwrap();
+    if !guard.hydrated {
+        guard.stations = load_all_stations(app);
+        guard.favorites = load_favorites(app);
+        guard.settings = load_settings(app);
+        guard.hydrated = true;
+    }
+    guard.stations.clone()
+}
+
 #[tauri::command]
-fn get_bootstrap(state: State<'_, AppState>) -> BootstrapPayload {
+fn get_bootstrap(app: AppHandle, state: State<'_, AppState>) -> BootstrapPayload {
+    ensure_hydrated(&app, &state);
     let player = state.snapshot();
     let guard = state.inner.lock().unwrap();
     BootstrapPayload {
@@ -791,40 +804,44 @@ fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let (proxy, proxy_listener) =
+        StreamProxy::bind().expect("failed to bind local stream proxy");
+    let proxy_listener = Mutex::new(Some(proxy_listener));
+
+    let initial_state = AppState {
+        inner: Mutex::new(InnerState {
+            hydrated: false,
+            stations: Vec::new(),
+            favorites: Vec::new(),
+            settings: UserSettings::default(),
+            current_station: None,
+            status: "stopped".to_string(),
+            now_playing: None,
+            artwork_url: None,
+            error: None,
+            stream_kbs: None,
+            stream_kbps: None,
+            read_bytes: 0,
+            session_id: 0,
+            widget_positioned: false,
+        }),
+        proxy,
+        watcher: Arc::new(AsyncMutex::new(WatcherControl::default())),
+        artwork_cache: Arc::new(ArtworkCache::default()),
+    };
+
     tauri::Builder::default()
+        .manage(initial_state)
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_main_window_internal(app);
         }))
-        .setup(|app| {
+        .setup(move |app| {
             let handle = app.handle();
-            let all_stations = load_all_stations(handle);
-            let favorites = load_favorites(handle);
-            let settings = load_settings(handle);
-            let proxy = StreamProxy::start()
-                .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
-
-            let state = AppState {
-                inner: Mutex::new(InnerState {
-                    stations: all_stations.clone(),
-                    favorites,
-                    settings,
-                    current_station: None,
-                    status: "stopped".to_string(),
-                    now_playing: None,
-                    artwork_url: None,
-                    error: None,
-                    stream_kbs: None,
-                    stream_kbps: None,
-                    read_bytes: 0,
-                    session_id: 0,
-                    widget_positioned: false,
-                }),
-                proxy,
-                watcher: Arc::new(AsyncMutex::new(WatcherControl::default())),
-                artwork_cache: Arc::new(ArtworkCache::default()),
-            };
-
-            app.manage(state);
+            let st = handle.state::<AppState>();
+            if let Some(listener) = proxy_listener.lock().unwrap().take() {
+                st.proxy.spawn_server(listener);
+            }
+            let all_stations = ensure_hydrated(handle, &st);
             setup_tray(handle, &all_stations)?;
 
             #[cfg(target_os = "windows")]
