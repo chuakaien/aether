@@ -27,6 +27,24 @@
 
 ---
 
+## Screenshots
+
+### Android Car Split Dashboard (Landscape)
+
+<p align="center">
+  <img src="docs/screenshots/android-car-dashboard.png" alt="Aether Android Car Split Dashboard" width="760" />
+</p>
+
+### Android Phone & Expanded Now Playing
+
+<p align="center">
+  <img src="docs/screenshots/android-phone.png" alt="Aether Android Phone Station Browser" width="270" />
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="docs/screenshots/android-now-playing.png" alt="Aether Android Expanded Now Playing" width="270" />
+</p>
+
+---
+
 ## Downloads
 
 Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/aether/releases/latest):
