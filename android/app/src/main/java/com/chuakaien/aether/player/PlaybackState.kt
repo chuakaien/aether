@@ -1,0 +1,43 @@
+package com.chuakaien.aether.player
+
+import com.chuakaien.aether.data.Station
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+enum class PlaybackStatus {
+    IDLE,
+    BUFFERING,
+    PLAYING,
+    PAUSED,
+    RECONNECTING,
+    ERROR,
+}
+
+data class PlaybackUiState(
+    val station: Station? = null,
+    val status: PlaybackStatus = PlaybackStatus.IDLE,
+    val nowPlaying: String? = null,
+    val errorMessage: String? = null,
+    val reconnectAttempt: Int = 0,
+    val queueSize: Int = 0,
+) {
+    val isActive: Boolean
+        get() = status == PlaybackStatus.PLAYING ||
+            status == PlaybackStatus.BUFFERING ||
+            status == PlaybackStatus.RECONNECTING
+}
+
+/**
+ * In-process reactive bridge between RadioPlaybackService and Compose UI,
+ * complementing MediaController so live status, reconnect state, and
+ * full Station metadata update instantaneously.
+ */
+object PlaybackBus {
+    private val _state = MutableStateFlow(PlaybackUiState())
+    val state: StateFlow<PlaybackUiState> = _state.asStateFlow()
+
+    fun update(transform: (PlaybackUiState) -> PlaybackUiState) {
+        _state.value = transform(_state.value)
+    }
+}

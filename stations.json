@@ -1,0 +1,1106 @@
+{
+  "stations": [
+    {
+      "id": "yes-933",
+      "name": "YES 933",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "Mandarin",
+      "genre": "C-Pop / Hits",
+      "format": "AAC+ 64k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/YES933_PREM.aac"
+    },
+    {
+      "id": "love-972",
+      "name": "LOVE 972",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "Mandarin",
+      "genre": "Adult Contemporary",
+      "format": "AAC+ 64k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/LOVE972FM_PREM.aac"
+    },
+    {
+      "id": "capital-958",
+      "name": "CAPITAL 958",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "Mandarin",
+      "genre": "News / Classic Hits",
+      "format": "AAC+ 64k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/CAPITAL958FM_PREM.aac"
+    },
+    {
+      "id": "class-95",
+      "name": "CLASS 95",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "English",
+      "genre": "Adult Hits",
+      "format": "AAC+ 64k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/CLASS95_PREM.aac"
+    },
+    {
+      "id": "987",
+      "name": "987",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "English",
+      "genre": "Top 40 / Hits",
+      "format": "AAC+ 64k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/987FM_PREM.aac",
+      "top40": true
+    },
+    {
+      "id": "gold-905",
+      "name": "GOLD 905",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "English",
+      "genre": "Classic Hits",
+      "format": "AAC+ 64k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/GOLD905_PREM.aac"
+    },
+    {
+      "id": "cna-938",
+      "name": "CNA938",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "English",
+      "genre": "News / Talk",
+      "format": "AAC+ 64k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/938NOW_PREM.aac"
+    },
+    {
+      "id": "symphony-924",
+      "name": "Symphony 924",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "English",
+      "genre": "Classical",
+      "format": "AAC+ 64k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/SYMPHONY924_PREM.aac"
+    },
+    {
+      "id": "warna-942",
+      "name": "WARNA 942",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "Malay",
+      "genre": "News / Classic Malay",
+      "format": "AAC+ 64k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/WARNA942FM_PREM.aac"
+    },
+    {
+      "id": "ria-897",
+      "name": "RIA 897",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "Malay",
+      "genre": "Malay Pop / Hits",
+      "format": "AAC+ 64k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/RIA897FM_PREM.aac"
+    },
+    {
+      "id": "indiego",
+      "name": "indiego",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "English",
+      "genre": "Indie / Alternative",
+      "format": "AAC+ 64k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/INDIEGO_S01_PREM.aac"
+    },
+    {
+      "id": "kiss-92",
+      "name": "Kiss92",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "English",
+      "genre": "Pop / Hits",
+      "format": "MP3 96k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/KISS_92_SC",
+      "top40": true
+    },
+    {
+      "id": "one-fm-913",
+      "name": "One FM 91.3",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "English",
+      "genre": "Rock / Classic Hits",
+      "format": "AAC+ 64k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/ONE_FM_913AAC.aac"
+    },
+    {
+      "id": "money-fm-893",
+      "name": "Money FM 89.3",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "English",
+      "genre": "Business / News",
+      "format": "AAC+ 64k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/MONEY_893AAC.aac"
+    },
+    {
+      "id": "ufm-1003",
+      "name": "UFM 100.3",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "Mandarin",
+      "genre": "C-Pop / Hits",
+      "format": "AAC+ 64k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/UFM_1003AAC.aac"
+    },
+    {
+      "id": "hao-963",
+      "name": "96.3 Hao FM",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "Mandarin",
+      "genre": "Classic Mandopop",
+      "format": "AAC+ 64k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/HAO_963AAC.aac"
+    },
+    {
+      "id": "jia-883",
+      "name": "88.3JIA",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "Mandarin / English",
+      "genre": "Bilingual Pop",
+      "format": "AAC+ 96k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/883JIAAAC.aac"
+    },
+    {
+      "id": "jia-883-cantopop",
+      "name": "88.3JIA Cantopop",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "Cantonese",
+      "genre": "Cantopop Classics",
+      "format": "MP3 96k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/HARRYS_S02.mp3"
+    },
+    {
+      "id": "power-98-love",
+      "name": "Power 98 Love Songs",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "English",
+      "genre": "Love Songs",
+      "format": "AAC+ 96k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/POWER98_LOVESONGSAAC.aac"
+    },
+    {
+      "id": "973fm",
+      "name": "973FM Blasts That Last",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "English",
+      "genre": "Pop / Top 40",
+      "format": "AAC+ 48k",
+      "url": "https://c16.radioboss.fm:18115/stream?icecast",
+      "top40": true
+    },
+    {
+      "id": "xradio-sg",
+      "name": "XRadio Singapore",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "Multilingual",
+      "genre": "Dance / Hits",
+      "format": "MP3 128k",
+      "url": "https://azura.xradio.zone/listen/xradio/radio.mp3"
+    },
+    {
+      "id": "axr-sg",
+      "name": "AXR Singapore",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "English",
+      "genre": "Expat / Adult Hits",
+      "format": "AAC+ 64k",
+      "url": "https://singaporestream.axr.online/"
+    },
+    {
+      "id": "neon-current-sg",
+      "name": "Neon Current",
+      "location": "Singapore, SG",
+      "country": "SG",
+      "language": "English",
+      "genre": "Electronic / Indie",
+      "format": "MP3 192k",
+      "url": "https://stream.neoncurrent.dev/radio.mp3"
+    },
+    {
+      "id": "my-fm-my",
+      "name": "MY FM",
+      "location": "Kuala Lumpur, MY",
+      "country": "MY",
+      "language": "Mandarin / Cantonese",
+      "genre": "C-Pop / Hits",
+      "format": "HLS AAC+ 24k",
+      "url": "https://stream.rcs.revma.com/hc3unrtbv4uvv/hls.m3u8"
+    },
+    {
+      "id": "melody-my",
+      "name": "MELODY FM",
+      "location": "Kuala Lumpur, MY",
+      "country": "MY",
+      "language": "Mandarin / Cantonese",
+      "genre": "Adult Contemporary",
+      "format": "HLS AAC+ 24k",
+      "url": "https://stream.rcs.revma.com/2u1n6dtbv4uvv/hls.m3u8"
+    },
+    {
+      "id": "988-fm-my",
+      "name": "988 FM",
+      "location": "Kuala Lumpur, MY",
+      "country": "MY",
+      "language": "Cantonese / Mandarin",
+      "genre": "Pop / Talk",
+      "format": "AAC+ 64k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/988_FMAAC.aac"
+    },
+    {
+      "id": "eight-fm-my",
+      "name": "Eight FM (8FM)",
+      "location": "Kuala Lumpur, MY",
+      "country": "MY",
+      "language": "Mandarin",
+      "genre": "C-Pop / Hits",
+      "format": "AAC 64k",
+      "url": "https://stream.rcs.revma.com/qp0xrd9mtd3vv"
+    },
+    {
+      "id": "hitz-my",
+      "name": "HITZ FM",
+      "location": "Kuala Lumpur, MY",
+      "country": "MY",
+      "language": "English",
+      "genre": "Top 40 / Hits",
+      "format": "HLS AAC+ 24k",
+      "url": "https://stream.rcs.revma.com/488kt4sbv4uvv/hls.m3u8",
+      "top40": true
+    },
+    {
+      "id": "mix-my",
+      "name": "MIX FM",
+      "location": "Kuala Lumpur, MY",
+      "country": "MY",
+      "language": "English",
+      "genre": "Adult Hits",
+      "format": "AAC 48k",
+      "url": "https://stream.rcs.revma.com/v5pq3htbv4uvv"
+    },
+    {
+      "id": "lite-my",
+      "name": "LITE FM",
+      "location": "Kuala Lumpur, MY",
+      "country": "MY",
+      "language": "English",
+      "genre": "Easy Listening / Classics",
+      "format": "HLS AAC+ 24k",
+      "url": "https://stream.rcs.revma.com/bn4ex8sbv4uvv/hls.m3u8"
+    },
+    {
+      "id": "bfm-899-my",
+      "name": "BFM 89.9",
+      "location": "Kuala Lumpur, MY",
+      "country": "MY",
+      "language": "English",
+      "genre": "Business / Talk / Indie",
+      "format": "AAC+ 64k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/BFMAAC.aac"
+    },
+    {
+      "id": "fly-fm-my",
+      "name": "Fly FM",
+      "location": "Kuala Lumpur, MY",
+      "country": "MY",
+      "language": "English",
+      "genre": "Pop / Urban",
+      "format": "HLS AAC+ 24k",
+      "url": "https://stream.rcs.revma.com/q17aka9mtd3vv/hls.m3u8",
+      "top40": true
+    },
+    {
+      "id": "era-my",
+      "name": "ERA FM",
+      "location": "Kuala Lumpur, MY",
+      "country": "MY",
+      "language": "Malay",
+      "genre": "Malay Pop / Hits",
+      "format": "HLS AAC+ 24k",
+      "url": "https://stream.rcs.revma.com/gs7xxfmbv4uvv/hls.m3u8"
+    },
+    {
+      "id": "suria-my",
+      "name": "Suria FM",
+      "location": "Kuala Lumpur, MY",
+      "country": "MY",
+      "language": "Malay",
+      "genre": "Malay Hits / Talk",
+      "format": "MP3 96k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/SURIA_FM.mp3"
+    },
+    {
+      "id": "sh-dynamic-101",
+      "name": "Dynamic 101 (动感101)",
+      "location": "Shanghai, CN",
+      "country": "CN",
+      "language": "Mandarin",
+      "genre": "C-Pop / Top 40",
+      "format": "HLS AAC 128k",
+      "url": "https://rscdn.ajmide.com/r_11/nglive_11.m3u8"
+    },
+    {
+      "id": "sh-love-1037",
+      "name": "Love Radio 103.7 (上海流行音乐)",
+      "location": "Shanghai, CN",
+      "country": "CN",
+      "language": "Mandarin",
+      "genre": "Mandopop / Classics",
+      "format": "HLS AAC 128k",
+      "url": "https://rscdn.ajmide.com/r_2/nglive_2.m3u8"
+    },
+    {
+      "id": "sh-classic-947",
+      "name": "Classic 947 (经典947)",
+      "location": "Shanghai, CN",
+      "country": "CN",
+      "language": "Mandarin",
+      "genre": "Classical",
+      "format": "HLS AAC 128k",
+      "url": "https://rscdn.ajmide.com/r_10/nglive_10.m3u8"
+    },
+    {
+      "id": "sh-news-934",
+      "name": "Shanghai News 93.4 (上海新闻广播)",
+      "location": "Shanghai, CN",
+      "country": "CN",
+      "language": "Mandarin",
+      "genre": "News / Current Affairs",
+      "format": "HLS AAC+ 24k",
+      "url": "https://rscdn.ajmide.com/r_7/nglive_7.m3u8"
+    },
+    {
+      "id": "sh-traffic-1057",
+      "name": "Shanghai Traffic 105.7 (上海交通广播)",
+      "location": "Shanghai, CN",
+      "country": "CN",
+      "language": "Mandarin",
+      "genre": "Traffic / Talk / Hits",
+      "format": "HLS AAC+ 24k",
+      "url": "https://rscdn.ajmide.com/r_1/nglive_1.m3u8"
+    },
+    {
+      "id": "sh-finance-977",
+      "name": "First Finance 97.7 (第一财经广播)",
+      "location": "Shanghai, CN",
+      "country": "CN",
+      "language": "Mandarin",
+      "genre": "Business / Finance",
+      "format": "HLS AAC+ 24k",
+      "url": "https://rscdn.ajmide.com/r_5/nglive_5.m3u8"
+    },
+    {
+      "id": "sh-delta-899",
+      "name": "Yangtze Delta 89.9 (长三角之声)",
+      "location": "Shanghai, CN",
+      "country": "CN",
+      "language": "Mandarin",
+      "genre": "News / Lifestyle",
+      "format": "HLS AAC+ 24k",
+      "url": "https://rscdn.ajmide.com/r_12/nglive_12.m3u8"
+    },
+    {
+      "id": "sh-sports-940",
+      "name": "Great Sports 94.0 (五星体育广播)",
+      "location": "Shanghai, CN",
+      "country": "CN",
+      "language": "Mandarin",
+      "genre": "Sports / Talk",
+      "format": "HLS AAC+ 24k",
+      "url": "https://rscdn.ajmide.com/r_4/nglive_4.m3u8"
+    },
+    {
+      "id": "cri-905",
+      "name": "CRI News Radio 90.5 (环球资讯)",
+      "location": "Beijing, CN",
+      "country": "CN",
+      "language": "Mandarin",
+      "genre": "News / World Affairs",
+      "format": "HLS AAC 256k",
+      "url": "http://sk.cri.cn/905.m3u8"
+    },
+    {
+      "id": "cri-hyhq",
+      "name": "CRI Chinese Service (中文环球)",
+      "location": "Beijing, CN",
+      "country": "CN",
+      "language": "Mandarin",
+      "genre": "News / Culture / Talk",
+      "format": "HLS AAC 256k",
+      "url": "http://sk.cri.cn/hyhq.m3u8"
+    },
+    {
+      "id": "cri-hxfh",
+      "name": "CRI Voice of South China Sea",
+      "location": "Beijing, CN",
+      "country": "CN",
+      "language": "Mandarin",
+      "genre": "Culture / Music / Talk",
+      "format": "HLS AAC 256k",
+      "url": "http://sk.cri.cn/hxfh.m3u8"
+    },
+    {
+      "id": "fm891-cn",
+      "name": "FM 891 Online Music (891音乐台)",
+      "location": "China, CN",
+      "country": "CN",
+      "language": "Mandarin",
+      "genre": "C-Pop / Hits",
+      "format": "AAC 128k",
+      "url": "https://live.fm891.net/192k.aac"
+    },
+    {
+      "id": "hndt-music",
+      "name": "Henan Music Radio (天籁之音)",
+      "location": "Zhengzhou, CN",
+      "country": "CN",
+      "language": "Mandarin",
+      "genre": "Classic Mandopop / Hits",
+      "format": "HLS MP3 320k",
+      "url": "http://play-radio-stream3.hndt.com/now/WUBA5hW2/chunklist.m3u8"
+    },
+    {
+      "id": "ifeng-cn",
+      "name": "Phoenix InfoNews (凤凰资讯台)",
+      "location": "Hong Kong / CN",
+      "country": "CN",
+      "language": "Mandarin",
+      "genre": "News / Commentary",
+      "format": "HLS AAC 128k",
+      "url": "http://playtv-live.ifeng.com/live/06OLEGEGM4G_audio.m3u8"
+    },
+    {
+      "id": "rthk-1",
+      "name": "RTHK Radio 1",
+      "location": "Hong Kong, HK",
+      "country": "HK",
+      "language": "Cantonese",
+      "genre": "News / Current Affairs",
+      "format": "HLS AAC 70k",
+      "url": "https://rthkradio1-live.akamaized.net/hls/live/2035313/radio1/master.m3u8"
+    },
+    {
+      "id": "rthk-2",
+      "name": "RTHK Radio 2",
+      "location": "Hong Kong, HK",
+      "country": "HK",
+      "language": "Cantonese",
+      "genre": "Cantopop / Entertainment",
+      "format": "HLS AAC 70k",
+      "url": "https://rthkradio2-live.akamaized.net/hls/live/2040078/radio2/master.m3u8"
+    },
+    {
+      "id": "rthk-3",
+      "name": "RTHK Radio 3",
+      "location": "Hong Kong, HK",
+      "country": "HK",
+      "language": "English",
+      "genre": "News / Music / Talk",
+      "format": "HLS AAC 70k",
+      "url": "https://rthkradio3-live.akamaized.net/hls/live/2040079/radio3/master.m3u8"
+    },
+    {
+      "id": "rthk-4",
+      "name": "RTHK Radio 4",
+      "location": "Hong Kong, HK",
+      "country": "HK",
+      "language": "English / Cantonese",
+      "genre": "Classical / Fine Music",
+      "format": "HLS AAC 70k",
+      "url": "https://rthkradio4-live.akamaized.net/hls/live/2040080/radio4/master.m3u8"
+    },
+    {
+      "id": "rthk-pth",
+      "name": "RTHK Putonghua",
+      "location": "Hong Kong, HK",
+      "country": "HK",
+      "language": "Mandarin",
+      "genre": "News / Culture",
+      "format": "HLS AAC 70k",
+      "url": "https://rthkradiopth-live.akamaized.net/hls/live/2040082/radiopth/master.m3u8"
+    },
+    {
+      "id": "metro-info-hk",
+      "name": "Metro Info (新城知訊台)",
+      "location": "Hong Kong, HK",
+      "country": "HK",
+      "language": "Cantonese",
+      "genre": "Cantopop / Lifestyle",
+      "format": "HLS AAC 80k",
+      "url": "https://1603884249.rsc.cdn77.org/1603884249/index.m3u8"
+    },
+    {
+      "id": "bcc-pop-tw",
+      "name": "BCC Pop (中廣流行網)",
+      "location": "Taipei, TW",
+      "country": "TW",
+      "language": "Mandarin",
+      "genre": "Mandopop / Talk",
+      "format": "AAC 64k",
+      "url": "https://stream.rcs.revma.com/aw9uqyxy2tzuv"
+    },
+    {
+      "id": "bcc-music-tw",
+      "name": "BCC Music (中廣音樂網)",
+      "location": "Taipei, TW",
+      "country": "TW",
+      "language": "Mandarin",
+      "genre": "Mandopop / Hits",
+      "format": "AAC 64k",
+      "url": "https://stream.rcs.revma.com/ndk05tyy2tzuv"
+    },
+    {
+      "id": "ufo-tw",
+      "name": "UFO Network (飛碟電台)",
+      "location": "Taipei, TW",
+      "country": "TW",
+      "language": "Mandarin",
+      "genre": "Pop / Talk",
+      "format": "AAC 56k",
+      "url": "https://stream.rcs.revma.com/em90w4aeewzuv"
+    },
+    {
+      "id": "pop-radio-tw",
+      "name": "POP Radio 91.7",
+      "location": "Taipei, TW",
+      "country": "TW",
+      "language": "Mandarin",
+      "genre": "Mandopop / Top 40",
+      "format": "HLS AAC 256k",
+      "url": "http://202.39.43.67:1935/live/RA000080/chunklist.m3u8"
+    },
+    {
+      "id": "icrt-tw",
+      "name": "ICRT 100.7 FM",
+      "location": "Taipei, TW",
+      "country": "TW",
+      "language": "English",
+      "genre": "Pop / Rock / Taiwan News",
+      "format": "AAC 56k",
+      "url": "https://stream.rcs.revma.com/nkdfurztxp3vv"
+    },
+    {
+      "id": "nhk-world",
+      "name": "NHK World Radio Japan",
+      "location": "Tokyo, JP",
+      "country": "JP",
+      "language": "Japanese",
+      "genre": "News / Culture",
+      "format": "HLS AAC+ 96k",
+      "url": "https://masterpl.hls.nhkworld.jp/hls/r1/live/master.m3u8"
+    },
+    {
+      "id": "city-pop-jp",
+      "name": "Japan City Pop",
+      "location": "Tokyo, JP",
+      "country": "JP",
+      "language": "Japanese / English",
+      "genre": "City Pop",
+      "format": "MP3 128k",
+      "url": "https://play.streamafrica.net/japancitypop"
+    },
+    {
+      "id": "listen-moe-jpop",
+      "name": "LISTEN.moe J-Pop",
+      "location": "Tokyo, JP",
+      "country": "JP",
+      "language": "Japanese",
+      "genre": "J-Pop / Anime",
+      "format": "MP3 192k",
+      "url": "https://listen.moe/fallback"
+    },
+    {
+      "id": "shonan-beach-fm",
+      "name": "Shonan Beach FM 78.9",
+      "location": "Zushi, JP",
+      "country": "JP",
+      "language": "Japanese / English",
+      "genre": "Jazz / Bossa / Chill",
+      "format": "MP3 128k",
+      "url": "http://shonanbeachfm.out.airtime.pro:8000/shonanbeachfm_a"
+    },
+    {
+      "id": "gensokyo-radio",
+      "name": "Gensokyo Radio",
+      "location": "Tokyo, JP",
+      "country": "JP",
+      "language": "Japanese",
+      "genre": "Anime / Game OST",
+      "format": "MP3 256k",
+      "url": "https://stream.gensokyoradio.net/3"
+    },
+    {
+      "id": "miku-radio",
+      "name": "Miku Radio",
+      "location": "Tokyo, JP",
+      "country": "JP",
+      "language": "Japanese",
+      "genre": "Vocaloid / J-Pop",
+      "format": "MP3 320k",
+      "url": "https://miku.fm/listen/miku/mp3-320"
+    },
+    {
+      "id": "bigb-kpop",
+      "name": "Big B Radio K-Pop",
+      "location": "Seoul, KR",
+      "country": "KR",
+      "language": "Korean",
+      "genre": "K-Pop",
+      "format": "MP3 192k",
+      "url": "https://antares.dribbcast.com/proxy/kpop?mp=/s"
+    },
+    {
+      "id": "listen-moe-kpop",
+      "name": "LISTEN.moe K-Pop",
+      "location": "Seoul, KR",
+      "country": "KR",
+      "language": "Korean",
+      "genre": "K-Pop / Hits",
+      "format": "MP3 192k",
+      "url": "https://listen.moe/kpop/fallback"
+    },
+    {
+      "id": "cbs-music-fm",
+      "name": "CBS Music FM 93.9",
+      "location": "Seoul, KR",
+      "country": "KR",
+      "language": "Korean",
+      "genre": "K-Pop / Ballads / Classics",
+      "format": "HLS AAC 96k",
+      "url": "https://m-aac.cbs.co.kr/cbs939/_definst_/cbs939.stream/playlist.m3u8"
+    },
+    {
+      "id": "arirang-radio",
+      "name": "Arirang Radio",
+      "location": "Seoul, KR",
+      "country": "KR",
+      "language": "English / Korean",
+      "genre": "K-Pop / Korean Culture",
+      "format": "HLS AAC 128k",
+      "url": "https://amdlive-ch03-ctnd-com.akamaized.net/arirang_3ch/arirang_3ch_audio/chunklist_b128000.m3u8"
+    },
+    {
+      "id": "verthi-kr",
+      "name": "VERTHI Radio Korea",
+      "location": "Seoul, KR",
+      "country": "KR",
+      "language": "Korean",
+      "genre": "K-Indie / City Pop",
+      "format": "AAC 160k",
+      "url": "https://radio.verthi.me/stream/kr-music.aac"
+    },
+    {
+      "id": "ytn-radio",
+      "name": "YTN Radio 94.5",
+      "location": "Seoul, KR",
+      "country": "KR",
+      "language": "Korean",
+      "genre": "News / Talk",
+      "format": "HLS AAC 108k",
+      "url": "https://radiolive.ytn.co.kr/radio/_definst_/20211118_fmlive/playlist.m3u8"
+    },
+    {
+      "id": "kiis-1011",
+      "name": "KIIS 101.1",
+      "location": "Melbourne, AU",
+      "country": "AU",
+      "language": "English",
+      "genre": "Pop / Hits",
+      "format": "AAC+ 48k",
+      "url": "https://ais-arn.streamguys1.com/au_001_icy",
+      "top40": true
+    },
+    {
+      "id": "nova-100",
+      "name": "Nova 100",
+      "location": "Melbourne, AU",
+      "country": "AU",
+      "language": "English",
+      "genre": "Pop / Hits",
+      "format": "AAC 320k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/NOVA_100_AAC320.aac",
+      "top40": true
+    },
+    {
+      "id": "kiis-1065",
+      "name": "KIIS 106.5",
+      "location": "Sydney, AU",
+      "country": "AU",
+      "language": "English",
+      "genre": "Pop / Hits",
+      "format": "AAC+ 48k",
+      "url": "https://ais-arn.streamguys1.com/au_007_icy",
+      "top40": true
+    },
+    {
+      "id": "nova-969",
+      "name": "Nova 96.9",
+      "location": "Sydney, AU",
+      "country": "AU",
+      "language": "English",
+      "genre": "Pop / Hits",
+      "format": "AAC 320k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/NOVA_969_AAC320.aac",
+      "top40": true
+    },
+    {
+      "id": "smooth-953",
+      "name": "smoothfm 95.3",
+      "location": "Sydney, AU",
+      "country": "AU",
+      "language": "English",
+      "genre": "Easy Listening / Pop",
+      "format": "AAC 320k",
+      "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/SMOOTH953_AAC320.aac"
+    },
+    {
+      "id": "triple-j",
+      "name": "ABC triple j",
+      "location": "Sydney, AU",
+      "country": "AU",
+      "language": "English",
+      "genre": "Indie / Youth",
+      "format": "HLS AAC 252k",
+      "url": "https://streaming.abc-cdn.net.au/audio/hls/triplejnsw.m3u8?source=web"
+    },
+    {
+      "id": "abc-double-j",
+      "name": "ABC Double J",
+      "location": "Sydney, AU",
+      "country": "AU",
+      "language": "English",
+      "genre": "Alternative / Indie",
+      "format": "HLS AAC 252k",
+      "url": "https://streaming.abc-cdn.net.au/audio/hls/doublejnsw.m3u8?source=web"
+    },
+    {
+      "id": "abc-classic",
+      "name": "ABC Classic",
+      "location": "Sydney, AU",
+      "country": "AU",
+      "language": "English",
+      "genre": "Classical",
+      "format": "HLS AAC 238k",
+      "url": "https://streaming.abc-cdn.net.au/audio/hls/classicfmnsw.m3u8?source=web"
+    },
+    {
+      "id": "abc-jazz",
+      "name": "ABC Jazz",
+      "location": "Sydney, AU",
+      "country": "AU",
+      "language": "English",
+      "genre": "Jazz",
+      "format": "HLS AAC 252k",
+      "url": "https://streaming.abc-cdn.net.au/audio/hls/abcjazz.m3u8?source=web"
+    },
+    {
+      "id": "kiis-1027",
+      "name": "102.7 KIIS FM",
+      "location": "Los Angeles, US",
+      "country": "US",
+      "language": "English",
+      "genre": "Pop / Top 40",
+      "format": "AAC 48k",
+      "url": "https://stream.revma.ihrhls.com/zc185",
+      "top40": true
+    },
+    {
+      "id": "z100-nyc",
+      "name": "Z100 New York",
+      "location": "New York, US",
+      "country": "US",
+      "language": "English",
+      "genre": "Top 40 / Pop Hits",
+      "format": "AAC 48k",
+      "url": "https://stream.revma.ihrhls.com/zc1469",
+      "top40": true
+    },
+    {
+      "id": "kiss-108",
+      "name": "KISS 108",
+      "location": "Boston, US",
+      "country": "US",
+      "language": "English",
+      "genre": "Top 40 / Pop Hits",
+      "format": "AAC 48k",
+      "url": "https://stream.revma.ihrhls.com/zc1097",
+      "top40": true
+    },
+    {
+      "id": "kiss-1035",
+      "name": "103.5 KISS FM",
+      "location": "Chicago, US",
+      "country": "US",
+      "language": "English",
+      "genre": "Top 40 / Pop Hits",
+      "format": "AAC 48k",
+      "url": "https://stream.revma.ihrhls.com/zc849",
+      "top40": true
+    },
+    {
+      "id": "y100-mia",
+      "name": "Y100 Miami",
+      "location": "Miami, US",
+      "country": "US",
+      "language": "English",
+      "genre": "Top 40 / Pop Hits",
+      "format": "AAC 48k",
+      "url": "https://stream.revma.ihrhls.com/zc561",
+      "top40": true
+    },
+    {
+      "id": "q102-phi",
+      "name": "Q102",
+      "location": "Philadelphia, US",
+      "country": "US",
+      "language": "English",
+      "genre": "Top 40 / Pop Hits",
+      "format": "AAC 48k",
+      "url": "https://stream.revma.ihrhls.com/zc1997",
+      "top40": true
+    },
+    {
+      "id": "kiss-1061",
+      "name": "106.1 KISS FM",
+      "location": "Dallas, US",
+      "country": "US",
+      "language": "English",
+      "genre": "Top 40 / Pop Hits",
+      "format": "AAC 48k",
+      "url": "https://stream.revma.ihrhls.com/zc2245",
+      "top40": true
+    },
+    {
+      "id": "kexp",
+      "name": "KEXP 90.3 FM",
+      "location": "Seattle, US",
+      "country": "US",
+      "language": "English",
+      "genre": "Indie / Eclectic",
+      "format": "MP3 128k",
+      "url": "https://kexp-mp3-128.streamguys1.com/kexp128.mp3"
+    },
+    {
+      "id": "kcrw-live",
+      "name": "KCRW 89.9 FM",
+      "location": "Los Angeles, US",
+      "country": "US",
+      "language": "English",
+      "genre": "Indie / World / News",
+      "format": "AAC 256k",
+      "url": "https://streams.kcrw.com/kcrw_aac"
+    },
+    {
+      "id": "kcrw-e24",
+      "name": "KCRW Eclectic24",
+      "location": "Los Angeles, US",
+      "country": "US",
+      "language": "English",
+      "genre": "Eclectic / Indie",
+      "format": "AAC 256k",
+      "url": "https://streams.kcrw.com/e24_aac"
+    },
+    {
+      "id": "npr-live",
+      "name": "NPR Program Stream",
+      "location": "Washington, US",
+      "country": "US",
+      "language": "English",
+      "genre": "News / Culture",
+      "format": "HLS AAC 64k",
+      "url": "http://npr-hls.streamguys1.com/npr/live.aac/playlist.m3u8"
+    },
+    {
+      "id": "somafm-groove",
+      "name": "SomaFM Groove Salad",
+      "location": "San Francisco, US",
+      "country": "US",
+      "language": "English",
+      "genre": "Ambient / Chill",
+      "format": "MP3 128k",
+      "url": "https://ice4.somafm.com/groovesalad-128-mp3"
+    },
+    {
+      "id": "radio-paradise",
+      "name": "Radio Paradise",
+      "location": "Paradise, US",
+      "country": "US",
+      "language": "English",
+      "genre": "Eclectic Rock",
+      "format": "AAC 320k",
+      "url": "http://stream-uk1.radioparadise.com/aac-320"
+    },
+    {
+      "id": "bbc-world",
+      "name": "BBC World Service",
+      "location": "London, UK",
+      "country": "GB",
+      "language": "English",
+      "genre": "World News",
+      "format": "MP3 56k",
+      "url": "https://stream.live.vc.bbcmedia.co.uk/bbc_world_service"
+    },
+    {
+      "id": "bbc-radio-1",
+      "name": "BBC Radio 1",
+      "location": "London, UK",
+      "country": "GB",
+      "language": "English",
+      "genre": "Pop / Dance / New Music",
+      "format": "HLS AAC 320k",
+      "url": "https://as-hls-ww-live.akamaized.net/pool_01505109/live/ww/bbc_radio_one/bbc_radio_one.isml/bbc_radio_one-audio%3d320000.norewind.m3u8",
+      "top40": true
+    },
+    {
+      "id": "bbc-radio-2",
+      "name": "BBC Radio 2",
+      "location": "London, UK",
+      "country": "GB",
+      "language": "English",
+      "genre": "Adult Contemporary / Hits",
+      "format": "HLS AAC 320k",
+      "url": "https://as-hls-ww-live.akamaized.net/pool_74208725/live/ww/bbc_radio_two/bbc_radio_two.isml/bbc_radio_two-audio%3d320000.norewind.m3u8"
+    },
+    {
+      "id": "bbc-radio-4",
+      "name": "BBC Radio 4",
+      "location": "London, UK",
+      "country": "GB",
+      "language": "English",
+      "genre": "News / Documentary",
+      "format": "HLS AAC 96k",
+      "url": "https://as-hls-ww-live.akamaized.net/pool_55057080/live/ww/bbc_radio_fourfm/bbc_radio_fourfm.isml/bbc_radio_fourfm-audio%3d96000.norewind.m3u8"
+    },
+    {
+      "id": "bbc-6music",
+      "name": "BBC Radio 6 Music",
+      "location": "London, UK",
+      "country": "GB",
+      "language": "English",
+      "genre": "Alternative / Indie",
+      "format": "HLS AAC 320k",
+      "url": "http://as-hls-ww-live.akamaized.net/pool_81827798/live/ww/bbc_6music/bbc_6music.isml/bbc_6music-audio%3d320000.norewind.m3u8"
+    },
+    {
+      "id": "capital-uk",
+      "name": "Capital UK",
+      "location": "London, UK",
+      "country": "GB",
+      "language": "English",
+      "genre": "Pop / Hits",
+      "format": "AAC 48k",
+      "url": "https://media-ssl.musicradio.com/CapitalUK",
+      "top40": true
+    },
+    {
+      "id": "capital-dance",
+      "name": "Capital Dance",
+      "location": "London, UK",
+      "country": "GB",
+      "language": "English",
+      "genre": "Dance / Top 40 Hits",
+      "format": "MP3 128k",
+      "url": "https://media-ssl.musicradio.com/CapitalDanceMP3",
+      "top40": true
+    },
+    {
+      "id": "capital-xtra",
+      "name": "Capital XTRA",
+      "location": "London, UK",
+      "country": "GB",
+      "language": "English",
+      "genre": "Hip-Hop / R&B / Top 40",
+      "format": "MP3 128k",
+      "url": "https://media-ssl.musicradio.com/CapitalXTRALondonMP3",
+      "top40": true
+    },
+    {
+      "id": "heart-uk",
+      "name": "Heart UK",
+      "location": "London, UK",
+      "country": "GB",
+      "language": "English",
+      "genre": "Pop / Feel Good Hits",
+      "format": "MP3 128k",
+      "url": "https://media-ssl.musicradio.com/HeartUKMP3",
+      "top40": true
+    },
+    {
+      "id": "heart-80s",
+      "name": "Heart 80s",
+      "location": "London, UK",
+      "country": "GB",
+      "language": "English",
+      "genre": "80s Hits",
+      "format": "MP3 128k",
+      "url": "https://media-ssl.musicradio.com/Heart80sMP3"
+    },
+    {
+      "id": "classic-fm-uk",
+      "name": "Classic FM",
+      "location": "London, UK",
+      "country": "GB",
+      "language": "English",
+      "genre": "Classical",
+      "format": "MP3 128k",
+      "url": "https://media-ssl.musicradio.com/ClassicFMMP3"
+    },
+    {
+      "id": "smooth-uk",
+      "name": "Smooth Radio UK",
+      "location": "London, UK",
+      "country": "GB",
+      "language": "English",
+      "genre": "Easy Listening / Soul",
+      "format": "MP3 128k",
+      "url": "https://media-ssl.musicradio.com/SmoothUKMP3"
+    },
+    {
+      "id": "france-inter",
+      "name": "France Inter",
+      "location": "Paris, FR",
+      "country": "FR",
+      "language": "French",
+      "genre": "News / Music",
+      "format": "MP3 128k",
+      "url": "http://direct.franceinter.fr/live/franceinter-midfi.mp3"
+    },
+    {
+      "id": "nrj-hits",
+      "name": "NRJ Hits",
+      "location": "Paris, FR",
+      "country": "FR",
+      "language": "French",
+      "genre": "Pop / Hits",
+      "format": "AAC+ 128k",
+      "url": "https://streaming.nrjaudio.fm/ou7xugf3s5gi?origine=playernrj&aw_0_req.userConsentV2=&aw_0_1st.station=NRJ-Hits",
+      "top40": true
+    },
+    {
+      "id": "swr3",
+      "name": "SWR3",
+      "location": "Stuttgart, DE",
+      "country": "DE",
+      "language": "German",
+      "genre": "Pop / Rock",
+      "format": "MP3 128k",
+      "url": "https://liveradio.swr.de/sw282p3/swr3/play.mp3"
+    }
+  ]
+}

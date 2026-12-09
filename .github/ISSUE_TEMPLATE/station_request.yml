@@ -1,0 +1,47 @@
+name: Station Request / Broken Stream
+description: Request a new radio station or report a broken stream URL in stations.json.
+title: "[Station]: "
+labels: ["stations"]
+body:
+  - type: dropdown
+    id: request_type
+    attributes:
+      label: Request Type
+      options:
+        - Report a broken / dead stream
+        - Request a new station
+        - Update station metadata / higher-bitrate URL
+    validations:
+      required: true
+
+  - type: input
+    id: station_name
+    attributes:
+      label: Station Name
+      placeholder: e.g. YES 933 / KIIS 102.7 FM
+    validations:
+      required: true
+
+  - type: input
+    id: location
+    attributes:
+      label: City & Country
+      placeholder: e.g. Singapore, SG
+    validations:
+      required: true
+
+  - type: input
+    id: stream_url
+    attributes:
+      label: Direct Stream URL (if known)
+      placeholder: https://... (.aac / .mp3 / .m3u8)
+    validations:
+      required: false
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional Details
+      description: Language, genre, codec/bitrate, or error observed when playing.
+    validations:
+      required: false

@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Aether Widget</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      :focus-visible {
+        outline: 2px solid #ff374c;
+        outline-offset: 1px;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+        color: #f5f5f7;
+        user-select: none;
+      }
+      .widget-card {
+        width: 100%;
+        height: 100%;
+        border-radius: 14px;
+        background: linear-gradient(145deg, rgba(28, 28, 30, 0.98), rgba(20, 20, 22, 0.98));
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 6px;
+        overflow: hidden;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .drag-area {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        flex: 1;
+        cursor: grab;
+      }
+      .pulse {
+        width: 9px;
+        height: 9px;
+        border-radius: 99px;
+        background: #636366;
+        flex-shrink: 0;
+      }
+      .pulse.live {
+        background: #fa233b;
+        box-shadow: 0 0 10px rgba(250, 35, 59, 0.85);
+        animation: ping 1.4s ease-in-out infinite;
+      }
+      @keyframes ping {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.4; }
+      }
+      .st-name {
+        font-size: 13.5px;
+        font-weight: 700;
+        letter-spacing: -0.1px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .win-btns {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .wbtn {
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.07);
+        color: #d1d1d6;
+        border-radius: 7px;
+        width: 24px;
+        height: 24px;
+        font-size: 11px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .wbtn:hover {
+        background: rgba(255, 255, 255, 0.15);
+        color: #ffffff;
+      }
+      .tags {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: nowrap;
+        min-width: 0;
+        overflow: hidden;
+      }
+      .pill {
+        font-size: 10.5px;
+        font-weight: 600;
+        line-height: 1;
+        height: 20px;
+        padding: 0 8px 1px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 4px;
+        white-space: nowrap;
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+      }
+      .pill > span:not(.speed-dot) {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .pin-ico {
+        width: 10px;
+        height: 10px;
+        flex-shrink: 0;
+        display: block;
+        color: #ff374c;
+      }
+      .pill-loc {
+        flex: 0 1 auto;
+        background: rgba(255, 255, 255, 0.07);
+        color: #e5e5ea;
+        border: 1px solid rgba(255, 255, 255, 0.13);
+      }
+      .pill-lang {
+        flex: 0 1 auto;
+        background: rgba(255, 255, 255, 0.07);
+        color: #d1d1d6;
+        border: 1px solid rgba(255, 255, 255, 0.13);
+      }
+      .pill-fmt {
+        flex-shrink: 0;
+        background: rgba(255, 255, 255, 0.07);
+        color: #d1d1d6;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      .pill-fmt.tier-hd {
+        background: rgba(48, 209, 88, 0.14);
+        color: #6ee78f;
+        border-color: rgba(48, 209, 88, 0.34);
+      }
+      .pill-fmt.tier-high {
+        background: rgba(100, 210, 255, 0.13);
+        color: #7cd8ff;
+        border-color: rgba(100, 210, 255, 0.3);
+      }
+      .pill-fmt.tier-std {
+        background: rgba(255, 255, 255, 0.07);
+        color: #d1d1d6;
+        border-color: rgba(255, 255, 255, 0.15);
+      }
+      .pill-fmt.tier-low {
+        background: rgba(255, 159, 10, 0.14);
+        color: #ffc864;
+        border-color: rgba(255, 159, 10, 0.32);
+      }
+      .pill-speed {
+        background: rgba(255, 255, 255, 0.07);
+        color: #e5e5ea;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        font-variant-numeric: tabular-nums;
+        flex-shrink: 0;
+      }
+      .speed-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 99px;
+        flex-shrink: 0;
+        background: #30d158;
+        box-shadow: 0 0 6px rgba(48, 209, 88, 0.85);
+      }
+      .bottom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-width: 0;
+      }
+      .track {
+        font-size: 12px;
+        color: #e5e5ea;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+        flex: 1;
+      }
+      .track.idle {
+        color: #a1a1a6;
+      }
+      .ctrls {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-shrink: 0;
+      }
+      .cbtn {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.08);
+        color: #f5f5f7;
+        cursor: pointer;
+        font-size: 11px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.14s ease, filter 0.14s ease;
+      }
+      .cbtn:hover {
+        background: rgba(255, 255, 255, 0.16);
+      }
+      .cbtn.play {
+        background: #fa233b;
+        color: #ffffff;
+        border: none;
+        border-radius: 999px;
+        font-weight: 800;
+      }
+      .cbtn.play:hover {
+        background: #ff374c;
+      }
+      @media (forced-colors: active) {
+        .widget-card,
+        .pill,
+        .wbtn,
+        .cbtn {
+          border: 1px solid CanvasText;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="widget-card">
+      <div class="top">
+        <div class="drag-area" data-tauri-drag-region>
+          <span class="pulse" id="wPulse" data-tauri-drag-region></span>
+          <span class="st-name" id="wStation" data-tauri-drag-region>Aether</span>
+        </div>
+        <span class="pill pill-speed" id="wSpeed" style="display: none"></span>
+        <div class="win-btns">
+          <button class="wbtn" id="wExpand" title="Open Main Window">&#8599;</button>
+          <button class="wbtn" id="wClose" title="Hide Widget">&#10005;</button>
+        </div>
+      </div>
+
+      <div class="tags" id="wTags" data-tauri-drag-region></div>
+
+      <div class="bottom">
+        <div class="track idle" id="wTrack">Not playing</div>
+        <div class="ctrls">
+          <button class="cbtn" id="wPrev" title="Previous">&#9664;</button>
+          <button class="cbtn play" id="wPlay" title="Play / Pause">&#9654;</button>
+          <button class="cbtn" id="wNext" title="Next">&#9654;</button>
+        </div>
+      </div>
+    </div>
+    <script src="quality.js"></script>
+    <script src="widget.js"></script>
+  </body>
+</html>

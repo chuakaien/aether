@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Aether</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="hero">
+        <div class="topbar">
+          <div class="brand">
+            <span class="brand-dot"></span>
+            <div>
+              <div class="brand-title">Aether</div>
+              <div class="brand-sub" id="stationCountLabel">Singapore &amp; World Radio</div>
+            </div>
+          </div>
+
+          <div class="topbar-actions">
+            <label class="toggle-chip" title="Show floating Now Playing widget when minimizing">
+              <input type="checkbox" id="widgetOnMinToggle" checked />
+              <span>Widget on minimize</span>
+            </label>
+            <button class="btn" id="addStationBtn">+ Add Station</button>
+            <button class="btn btn-primary" id="popWidgetBtn">Mini Widget</button>
+          </div>
+        </div>
+
+        <div id="vlcAlert" class="banner-warn" style="display: none"></div>
+
+        <div class="now-deck" id="nowDeck">
+          <div class="now-left">
+            <div class="eq-box" aria-hidden="true">
+              <span class="eq-bar"></span>
+              <span class="eq-bar"></span>
+              <span class="eq-bar"></span>
+              <span class="eq-bar"></span>
+            </div>
+            <div class="now-meta">
+              <div class="now-title-row">
+                <span class="now-station" id="nowStation">Pick a station to tune in</span>
+                <span class="tag tag-status" id="nowStatus" style="display: none">LIVE</span>
+              </div>
+              <div class="tags-row" id="nowTags"></div>
+              <div class="now-track muted" id="nowTrack">
+                Live track title appears automatically for stations that broadcast metadata
+              </div>
+            </div>
+          </div>
+
+          <div class="now-controls">
+            <button class="icon-btn" id="prevBtn" title="Previous Station" aria-label="Previous Station">&#9664;&#9664;</button>
+            <button class="icon-btn play-main" id="playPauseBtn" title="Play / Pause" aria-label="Play or Pause">&#9654;</button>
+            <button class="icon-btn" id="stopBtn" title="Stop" aria-label="Stop">&#9632;</button>
+            <button class="icon-btn" id="nextBtn" title="Next Station" aria-label="Next Station">&#9654;&#9654;</button>
+            <div class="vol-wrap">
+              <button class="icon-btn" id="muteBtn" title="Mute / Unmute" aria-label="Mute or Unmute">&#128266;</button>
+              <input type="range" min="0" max="100" value="80" class="vol-slider" id="volumeSlider" aria-label="Volume" />
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <section class="toolbar">
+        <div class="toolbar-row">
+          <div class="tabs" id="scopeTabs" role="tablist" aria-label="Station regions">
+            <button class="tab-btn active" data-scope="all" role="tab" aria-selected="true">All</button>
+            <button class="tab-btn" data-scope="top40" role="tab" aria-selected="false">Top 40</button>
+            <button class="tab-btn" data-scope="sg" role="tab" aria-selected="false">Singapore</button>
+            <button class="tab-btn" data-scope="my" role="tab" aria-selected="false">Malaysia</button>
+            <button class="tab-btn" data-scope="cn" role="tab" aria-selected="false">China &amp; HK/TW</button>
+            <button class="tab-btn" data-scope="jpkr" role="tab" aria-selected="false">JP &amp; KR</button>
+            <button class="tab-btn" data-scope="west" role="tab" aria-selected="false">West</button>
+            <button class="tab-btn" data-scope="fav" role="tab" aria-selected="false">Favorites</button>
+            <span class="tabs-sep" aria-hidden="true"></span>
+            <button class="tab-btn tab-discover" data-scope="explore" role="tab" aria-selected="false">Discover</button>
+          </div>
+          <div class="search-box" id="curatedControls">
+            <input
+              type="search"
+              id="searchInput"
+              class="search-input"
+              placeholder="Filter name, city, language, genre..."
+              aria-label="Filter stations"
+            />
+            <select
+              id="sortSelect"
+              class="select-input"
+              aria-label="Sort stations"
+              title="Audio quality ranking: HD (AAC 320k / HLS HD / AAC+ 128k) > High (MP3 128k / AAC+ 96k) > Std (AAC+ 64k / MP3 96k) > Low (MP3 56k / AAC 48k / 24k)"
+            >
+              <option value="default">Sort: Curated</option>
+              <option value="quality-desc">Quality: Best → Low</option>
+              <option value="quality-asc">Quality: Low → Best</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="discover-bar" id="discoverBar" style="display: none">
+          <input
+            type="search"
+            id="discoverInput"
+            class="search-input discover-input"
+            placeholder="Search global stations (e.g. jazz, lofi, bbc, tokyo)..."
+            aria-label="Search global stations"
+          />
+          <select id="discoverCountry" class="select-input" aria-label="Filter country">
+            <option value="ALL">All Countries</option>
+            <option value="SG">Singapore (SG)</option>
+            <option value="MY">Malaysia (MY)</option>
+            <option value="CN">China (CN)</option>
+            <option value="HK">Hong Kong (HK)</option>
+            <option value="TW">Taiwan (TW)</option>
+            <option value="JP">Japan (JP)</option>
+            <option value="KR">South Korea (KR)</option>
+            <option value="AU">Australia (AU)</option>
+            <option value="US">United States (US)</option>
+            <option value="GB">United Kingdom (GB)</option>
+            <option value="FR">France (FR)</option>
+            <option value="DE">Germany (DE)</option>
+            <option value="ID">Indonesia (ID)</option>
+            <option value="TH">Thailand (TH)</option>
+          </select>
+          <button class="btn btn-primary" id="discoverSearchBtn">Search</button>
+          <select id="discoverSortSelect" class="select-input" aria-label="Sort discovered stations">
+            <option value="default">Sort: Popular</option>
+            <option value="quality-desc">Quality: Best → Low</option>
+            <option value="quality-asc">Quality: Low → Best</option>
+          </select>
+          <span class="brand-sub discover-status" id="discoverStatus"></span>
+        </div>
+      </section>
+
+      <main class="grid-scroll">
+        <div class="station-grid" id="stationGrid"></div>
+      </main>
+    </div>
+
+    <!-- Add Custom Station Modal -->
+    <div class="modal-backdrop" id="addModal">
+      <div class="modal">
+        <h3>Add Custom Station</h3>
+        <form id="addStationForm">
+          <div class="form-grid">
+            <div class="field full">
+              <label>Station Name</label>
+              <input type="text" id="fName" required placeholder="e.g. Kiss92 FM" />
+            </div>
+            <div class="field">
+              <label>Location Tag</label>
+              <input type="text" id="fLocation" required placeholder="e.g. Singapore, SG" />
+            </div>
+            <div class="field">
+              <label>Country Code</label>
+              <input type="text" id="fCountry" required maxlength="4" placeholder="e.g. SG" />
+            </div>
+            <div class="field">
+              <label>Language Tag</label>
+              <input type="text" id="fLanguage" required placeholder="e.g. English" />
+            </div>
+            <div class="field">
+              <label>Genre</label>
+              <input type="text" id="fGenre" placeholder="e.g. Pop / Hits" />
+            </div>
+            <div class="field full">
+              <label>Stream URL (HTTP / HTTPS / M3U8)</label>
+              <input type="url" id="fUrl" required placeholder="https://..." />
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button type="button" class="btn" id="cancelModalBtn">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Station</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="quality.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

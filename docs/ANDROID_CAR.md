@@ -1,0 +1,35 @@
+# Android Car Head Unit & Android Auto Guide
+
+Aether for Android (`android/`) is a native **Kotlin + Jetpack Compose + Media3 ExoPlayer** app engineered specifically for **aftermarket Android car head units** (Android 8.0+ / API 26+) and **Android Auto**, while adapting cleanly to phones.
+
+---
+
+## Installation
+
+### Aftermarket Android Car Head Unit
+1. Download **`Aether-v0.4.0-android.apk`** from [GitHub Releases](https://github.com/chuakaien/aether/releases/latest) directly in the head unit's browser, or copy the `.apk` to a USB flash drive.
+2. Open the `.apk` in the head unit's File Manager.
+3. If prompted, enable **Allow from this source / Install unknown apps** and tap **Install**.
+4. Open **Aether** — no VLC or external audio apps are required.
+
+### Android Auto (from Phone)
+1. Install **`Aether-v0.4.0-android.apk`** on your Android phone.
+2. Because sideloaded APKs aren't installed from Google Play, enable sideloaded apps in Android Auto:
+   - Open **Android Auto** settings on your phone → scroll to **Version** and tap it 10 times to enable **Developer mode**.
+   - Tap the top-right **⋮** menu → **Developer settings** → check **Unknown sources**.
+3. Connect your phone to your car (wired or wireless Android Auto) and open **Aether** from the Android Auto media drawer.
+
+---
+
+## Car Features & Behavior
+
+| Feature | How It Works |
+| --- | --- |
+| **Car Split Dashboard** | On landscape screens (`>= 640dp` width), the left dock stays anchored with large driver-safe **Prev / Play-Pause / Next / Favorite** controls, live track marquee, and a synced **Media Volume** slider; the right side shows generous category tabs and 2–3 column station cards. |
+| **Auto-Resume on Launch** | Enabled by default. Opening Aether automatically tunes back into your last played station. Toggle anytime via the **⚙ Settings** button. |
+| **Steering Wheel Buttons** | `Next` and `Previous` on your steering wheel always jump directly to the next/previous station in your active tab (with wrap-around) instead of restarting the current live stream. |
+| **Navigation & Call Audio Focus** | Automatically ducks volume during **Waze** / **Google Maps** turn-by-turn voice prompts and pauses/resumes cleanly for phone calls. |
+| **Tunnel / Carpark Auto-Reconnect** | If 4G/5G drops momentarily in a tunnel or basement carpark, Aether automatically retries with gentle backoff (up to 5 attempts) and displays `RECONNECTING` status. |
+| **Keep Screen Awake** | Optional toggle in **⚙ Settings** (ON by default) that keeps the head unit display awake while Aether is visible and actively playing. |
+| **Clean Now Playing Metadata** | Automatically parses ICY / ID3 / HLS live track metadata, cleans raw iHeartRadio attribute strings (`text="..." song_spot="M"` → `Artist - Song`), and suppresses promos/ads across the dashboard, Bluetooth car cluster, and Android Auto. |
+| **Android Auto Browse Tree** | Exposes **Top 40**, **Favorites**, **Singapore**, **Malaysia**, **China & HK/TW**, **JP & KR**, **West**, and **All Stations** in Android Auto, plus voice search (*"Hey Google, play KIIS 102.7 on Aether"*). |

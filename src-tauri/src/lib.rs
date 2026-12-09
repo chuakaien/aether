@@ -1,0 +1,745 @@
+mod icy_watcher;
+mod stations;
+mod vlc_player;
+
+use icy_watcher::{clean_now_playing, run_icy_watcher, WatcherControl};
+use serde::Serialize;
+use std::sync::{Arc, Mutex};
+use tauri::{
+    menu::{Menu, MenuItem, PredefinedMenuItem, Submenu},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    AppHandle, Emitter, Manager, PhysicalPosition, State, WindowEvent,
+};
+use tokio::sync::Mutex as AsyncMutex;
+
+use stations::{
+    load_all_stations, load_custom_stations, load_favorites, load_settings, save_custom_stations,
+    save_favorites, save_settings, search_radio_browser, Station, UserSettings,
+};
+use vlc_player::AudioHandle;
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PlayerSnapshot {
+    pub status: String, // "stopped" | "buffering" | "playing" | "paused"
+    pub station: Option<Station>,
+    pub now_playing: Option<String>,
+    pub volume: i32,
+    pub muted: bool,
+    pub vlc_available: bool,
+    pub vlc_path: Option<String>,
+    pub stream_kbs: Option<f32>,
+    pub stream_kbps: Option<u32>,
+    pub read_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct BootstrapPayload {
+    pub stations: Vec<Station>,
+    pub favorites: Vec<String>,
+    pub settings: UserSettings,
+    pub player: PlayerSnapshot,
+}
+
+struct InnerState {
+    stations: Vec<Station>,
+    favorites: Vec<String>,
+    settings: UserSettings,
+    current_station: Option<Station>,
+    status: String,
+    now_playing: Option<String>,
+    stream_kbs: Option<f32>,
+    stream_kbps: Option<u32>,
+    read_bytes: u64,
+    session_id: u64,
+    widget_positioned: bool,
+}
+
+pub struct AppState {
+    inner: Mutex<InnerState>,
+    audio: AudioHandle,
+    watcher: Arc<AsyncMutex<WatcherControl>>,
+}
+
+impl AppState {
+    fn snapshot(&self) -> PlayerSnapshot {
+        let guard = self.inner.lock().unwrap();
+        PlayerSnapshot {
+            status: guard.status.clone(),
+            station: guard.current_station.clone(),
+            now_playing: guard.now_playing.clone(),
+            volume: guard.settings.volume,
+            muted: guard.settings.muted,
+            vlc_available: self.audio.available,
+            vlc_path: self.audio.engine_path.clone(),
+            stream_kbs: guard.stream_kbs,
+            stream_kbps: guard.stream_kbps,
+            read_bytes: guard.read_bytes,
+        }
+    }
+}
+
+fn emit_player_state(app: &AppHandle, state: &AppState) {
+    let snap = state.snapshot();
+    let _ = app.emit("player-state", &snap);
+    if let Some(tray) = app.tray_by_id("main-tray") {
+        let tip = match (&snap.station, &snap.now_playing) {
+            (Some(st), Some(np)) => format!("Aether — {} • {}", st.name, np),
+            (Some(st), None) => format!("Aether — {} ({})", st.name, st.location),
+            _ => "Aether".to_string(),
+        };
+        let _ = tray.set_tooltip(Some(&tip));
+    }
+}
+
+async fn start_station_playback(
+    app: &AppHandle,
+    state: &AppState,
+    station: Station,
+) -> Result<PlayerSnapshot, String> {
+    if !state.audio.available {
+        return Err(
+            "VLC Media Player (libvlc) was not found. Please install VLC Media Player."
+                .to_string(),
+        );
+    }
+
+    let (volume, muted, session_id) = {
+        let mut w = state.watcher.lock().await;
+        let sid = w.cancel();
+
+        let mut guard = state.inner.lock().unwrap();
+        guard.current_station = Some(station.clone());
+        guard.status = "buffering".to_string();
+        guard.now_playing = None;
+        guard.stream_kbs = None;
+        guard.stream_kbps = None;
+        guard.read_bytes = 0;
+        guard.session_id = sid;
+        guard.settings.last_station_id = Some(station.id.clone());
+        save_settings(app, &guard.settings);
+        (guard.settings.volume, guard.settings.muted, sid)
+    };
+
+    state.audio.play(&station.url, volume, muted);
+
+    let app_clone = app.clone();
+    let watcher_ctrl = state.watcher.clone();
+    let url = station.url.clone();
+
+    let handle = tauri::async_runtime::spawn(async move {
+        run_icy_watcher(url, session_id, watcher_ctrl, move |sid, track| {
+            let st = app_clone.state::<AppState>();
+            let changed = {
+                let mut guard = st.inner.lock().unwrap();
+                if guard.session_id == sid && guard.now_playing != track {
+                    guard.now_playing = track;
+                    true
+                } else {
+                    false
+                }
+            };
+            if changed {
+                emit_player_state(&app_clone, &st);
+            }
+        })
+        .await;
+    });
+
+    {
+        let mut w = state.watcher.lock().await;
+        if w.session_id() == session_id {
+            w.set_handle(handle);
+        } else {
+            handle.abort();
+        }
+    }
+
+    emit_player_state(app, state);
+    Ok(state.snapshot())
+}
+
+fn show_main_window_internal(app: &AppHandle) {
+    if let Some(main_win) = app.get_webview_window("main") {
+        let _ = main_win.unminimize();
+        let _ = main_win.show();
+        let _ = main_win.set_focus();
+    }
+}
+
+fn show_widget_internal(app: &AppHandle, state: &AppState) {
+    if let Some(widget) = app.get_webview_window("widget") {
+        let need_pos = {
+            let mut guard = state.inner.lock().unwrap();
+            if !guard.widget_positioned {
+                guard.widget_positioned = true;
+                true
+            } else {
+                false
+            }
+        };
+        if need_pos {
+            if let Ok(Some(monitor)) = widget.primary_monitor() {
+                let work = monitor.work_area();
+                let w_size = widget.outer_size().unwrap_or(tauri::PhysicalSize::new(376, 122));
+                let margin = 20_i32;
+                let x = work.position.x + work.size.width as i32 - w_size.width as i32 - margin;
+                let y = work.position.y + work.size.height as i32 - w_size.height as i32 - margin;
+                let _ = widget.set_position(PhysicalPosition::new(x.max(0), y.max(0)));
+            }
+        }
+        let _ = widget.show();
+    }
+}
+
+#[tauri::command]
+fn get_bootstrap(state: State<'_, AppState>) -> BootstrapPayload {
+    let player = state.snapshot();
+    let guard = state.inner.lock().unwrap();
+    BootstrapPayload {
+        stations: guard.stations.clone(),
+        favorites: guard.favorites.clone(),
+        settings: guard.settings.clone(),
+        player,
+    }
+}
+
+#[tauri::command]
+async fn play_station(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    station_id: String,
+) -> Result<PlayerSnapshot, String> {
+    let station = {
+        let guard = state.inner.lock().unwrap();
+        guard
+            .stations
+            .iter()
+            .find(|s| s.id == station_id)
+            .cloned()
+            .ok_or_else(|| format!("Station not found: {station_id}"))?
+    };
+    start_station_playback(&app, &state, station).await
+}
+
+#[tauri::command]
+async fn play_external_station(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    station: Station,
+) -> Result<PlayerSnapshot, String> {
+    start_station_playback(&app, &state, station).await
+}
+
+#[tauri::command]
+async fn toggle_play_pause(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<PlayerSnapshot, String> {
+    let (status, station, last_id) = {
+        let guard = state.inner.lock().unwrap();
+        (
+            guard.status.clone(),
+            guard.current_station.clone(),
+            guard.settings.last_station_id.clone(),
+        )
+    };
+
+    match status.as_str() {
+        "playing" | "buffering" => {
+            state.audio.set_pause(true);
+            {
+                let mut guard = state.inner.lock().unwrap();
+                guard.status = "paused".to_string();
+            }
+            emit_player_state(&app, &state);
+            Ok(state.snapshot())
+        }
+        "paused" => {
+            state.audio.set_pause(false);
+            {
+                let mut guard = state.inner.lock().unwrap();
+                guard.status = "playing".to_string();
+            }
+            emit_player_state(&app, &state);
+            Ok(state.snapshot())
+        }
+        _ => {
+            if let Some(st) = station {
+                start_station_playback(&app, &state, st).await
+            } else if let Some(id) = last_id {
+                let maybe = {
+                    let guard = state.inner.lock().unwrap();
+                    guard.stations.iter().find(|s| s.id == id).cloned()
+                };
+                if let Some(st) = maybe {
+                    start_station_playback(&app, &state, st).await
+                } else {
+                    Ok(state.snapshot())
+                }
+            } else {
+                let first = {
+                    let guard = state.inner.lock().unwrap();
+                    guard.stations.first().cloned()
+                };
+                if let Some(st) = first {
+                    start_station_playback(&app, &state, st).await
+                } else {
+                    Ok(state.snapshot())
+                }
+            }
+        }
+    }
+}
+
+#[tauri::command]
+async fn stop_playback(app: AppHandle, state: State<'_, AppState>) -> Result<PlayerSnapshot, String> {
+    {
+        let mut w = state.watcher.lock().await;
+        w.cancel();
+    }
+    state.audio.stop();
+    {
+        let mut guard = state.inner.lock().unwrap();
+        guard.status = "stopped".to_string();
+        guard.now_playing = None;
+        guard.stream_kbs = None;
+        guard.stream_kbps = None;
+        guard.read_bytes = 0;
+        guard.session_id += 1;
+    }
+    emit_player_state(&app, &state);
+    Ok(state.snapshot())
+}
+
+#[tauri::command]
+async fn step_station(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    direction: i32,
+) -> Result<PlayerSnapshot, String> {
+    let next_st = {
+        let guard = state.inner.lock().unwrap();
+        if guard.stations.is_empty() {
+            return Ok(state.snapshot());
+        }
+        let idx = guard
+            .current_station
+            .as_ref()
+            .and_then(|c| guard.stations.iter().position(|s| s.id == c.id))
+            .unwrap_or(0);
+        let len = guard.stations.len() as isize;
+        let next_idx = ((idx as isize + if direction >= 0 { 1 } else { -1 }).rem_euclid(len)) as usize;
+        guard.stations[next_idx].clone()
+    };
+    start_station_playback(&app, &state, next_st).await
+}
+
+#[tauri::command]
+fn set_volume(app: AppHandle, state: State<'_, AppState>, volume: i32) -> PlayerSnapshot {
+    let v = volume.clamp(0, 100);
+    state.audio.set_volume(v);
+    {
+        let mut guard = state.inner.lock().unwrap();
+        guard.settings.volume = v;
+        if v > 0 && guard.settings.muted {
+            guard.settings.muted = false;
+            state.audio.set_mute(false);
+        }
+        save_settings(&app, &guard.settings);
+    }
+    emit_player_state(&app, &state);
+    state.snapshot()
+}
+
+#[tauri::command]
+fn set_mute(app: AppHandle, state: State<'_, AppState>, muted: bool) -> PlayerSnapshot {
+    state.audio.set_mute(muted);
+    {
+        let mut guard = state.inner.lock().unwrap();
+        guard.settings.muted = muted;
+        save_settings(&app, &guard.settings);
+    }
+    emit_player_state(&app, &state);
+    state.snapshot()
+}
+
+#[tauri::command]
+fn toggle_favorite(app: AppHandle, state: State<'_, AppState>, station_id: String) -> Vec<String> {
+    let favs = {
+        let mut guard = state.inner.lock().unwrap();
+        if let Some(pos) = guard.favorites.iter().position(|id| id == &station_id) {
+            guard.favorites.remove(pos);
+        } else {
+            guard.favorites.push(station_id);
+        }
+        save_favorites(&app, &guard.favorites);
+        guard.favorites.clone()
+    };
+    let _ = app.emit("favorites-updated", &favs);
+    favs
+}
+
+#[tauri::command]
+fn add_custom_station(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    mut station: Station,
+) -> Vec<Station> {
+    station.custom = true;
+    let mut custom = load_custom_stations(&app);
+    if let Some(existing) = custom.iter_mut().find(|s| s.id == station.id) {
+        *existing = station;
+    } else {
+        custom.push(station);
+    }
+    save_custom_stations(&app, &custom);
+
+    let all = load_all_stations(&app);
+    {
+        let mut guard = state.inner.lock().unwrap();
+        guard.stations = all.clone();
+    }
+    let _ = app.emit("stations-updated", &all);
+    all
+}
+
+#[tauri::command]
+fn remove_custom_station(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    station_id: String,
+) -> Vec<Station> {
+    let mut custom = load_custom_stations(&app);
+    custom.retain(|s| s.id != station_id);
+    save_custom_stations(&app, &custom);
+
+    let all = load_all_stations(&app);
+    {
+        let mut guard = state.inner.lock().unwrap();
+        guard.stations = all.clone();
+    }
+    let _ = app.emit("stations-updated", &all);
+    all
+}
+
+#[tauri::command]
+fn update_settings(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    widget_on_minimize: bool,
+) -> UserSettings {
+    let mut guard = state.inner.lock().unwrap();
+    guard.settings.widget_on_minimize = widget_on_minimize;
+    save_settings(&app, &guard.settings);
+    guard.settings.clone()
+}
+
+#[tauri::command]
+fn show_widget(app: AppHandle, state: State<'_, AppState>) {
+    show_widget_internal(&app, &state);
+}
+
+#[tauri::command]
+fn hide_widget(app: AppHandle) {
+    if let Some(w) = app.get_webview_window("widget") {
+        let _ = w.hide();
+    }
+}
+
+#[tauri::command]
+fn show_main_window(app: AppHandle) {
+    show_main_window_internal(&app);
+}
+
+#[tauri::command]
+async fn search_world_stations(
+    query: Option<String>,
+    country: Option<String>,
+) -> Result<Vec<Station>, String> {
+    search_radio_browser(query, country).await
+}
+
+fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
+    let show_item = MenuItem::with_id(app, "show_main", "Open Aether", true, None::<&str>)?;
+    let widget_item =
+        MenuItem::with_id(app, "toggle_widget", "Toggle Now Playing Widget", true, None::<&str>)?;
+    let play_pause_item =
+        MenuItem::with_id(app, "play_pause", "Play / Pause", true, None::<&str>)?;
+    let stop_item = MenuItem::with_id(app, "stop", "Stop", true, None::<&str>)?;
+
+    let quick_sub = Submenu::new(app, "Quick Tune", true)?;
+    for st in stations.iter().take(10) {
+        let label = format!("{} ({})", st.name, st.location);
+        let item = MenuItem::with_id(app, format!("quick:{}", st.id), label, true, None::<&str>)?;
+        quick_sub.append(&item)?;
+    }
+
+    let quit_item = MenuItem::with_id(app, "quit", "Quit Aether", true, None::<&str>)?;
+
+    let menu = Menu::with_items(
+        app,
+        &[
+            &show_item,
+            &widget_item,
+            &PredefinedMenuItem::separator(app)?,
+            &play_pause_item,
+            &stop_item,
+            &quick_sub,
+            &PredefinedMenuItem::separator(app)?,
+            &quit_item,
+        ],
+    )?;
+
+    let icon = app.default_window_icon().cloned();
+    let mut builder = TrayIconBuilder::with_id("main-tray")
+        .menu(&menu)
+        .tooltip("Aether")
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| {
+            let id = event.id().as_ref().to_string();
+            match id.as_str() {
+                "show_main" => show_main_window_internal(app),
+                "toggle_widget" => {
+                    if let Some(w) = app.get_webview_window("widget") {
+                        if w.is_visible().unwrap_or(false) {
+                            let _ = w.hide();
+                        } else {
+                            let st = app.state::<AppState>();
+                            show_widget_internal(app, &st);
+                        }
+                    }
+                }
+                "play_pause" => {
+                    let app_c = app.clone();
+                    tauri::async_runtime::spawn(async move {
+                        let st = app_c.state::<AppState>();
+                        let _ = toggle_play_pause(app_c.clone(), st).await;
+                    });
+                }
+                "stop" => {
+                    let app_c = app.clone();
+                    tauri::async_runtime::spawn(async move {
+                        let st = app_c.state::<AppState>();
+                        let _ = stop_playback(app_c.clone(), st).await;
+                    });
+                }
+                "quit" => {
+                    let st = app.state::<AppState>();
+                    st.audio.stop();
+                    app.exit(0);
+                }
+                other if other.starts_with("quick:") => {
+                    let station_id = other.trim_start_matches("quick:").to_string();
+                    let app_c = app.clone();
+                    tauri::async_runtime::spawn(async move {
+                        let st = app_c.state::<AppState>();
+                        let _ = play_station(app_c.clone(), st, station_id).await;
+                    });
+                }
+                _ => {}
+            }
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                let app = tray.app_handle();
+                if let Some(main_win) = app.get_webview_window("main") {
+                    if main_win.is_visible().unwrap_or(false)
+                        && !main_win.is_minimized().unwrap_or(false)
+                    {
+                        let _ = main_win.hide();
+                    } else {
+                        show_main_window_internal(app);
+                    }
+                }
+            }
+        });
+
+    if let Some(ic) = icon {
+        builder = builder.icon(ic);
+    }
+    builder.build(app)?;
+    Ok(())
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_main_window_internal(app);
+        }))
+        .setup(|app| {
+            let handle = app.handle();
+            let all_stations = load_all_stations(handle);
+            let favorites = load_favorites(handle);
+            let settings = load_settings(handle);
+            let audio = AudioHandle::start();
+
+            let state = AppState {
+                inner: Mutex::new(InnerState {
+                    stations: all_stations.clone(),
+                    favorites,
+                    settings,
+                    current_station: None,
+                    status: "stopped".to_string(),
+                    now_playing: None,
+                    stream_kbs: None,
+                    stream_kbps: None,
+                    read_bytes: 0,
+                    session_id: 0,
+                    widget_positioned: false,
+                }),
+                audio,
+                watcher: Arc::new(AsyncMutex::new(WatcherControl::default())),
+            };
+
+            app.manage(state);
+            setup_tray(handle, &all_stations)?;
+
+            // Poll libVLC playback state, live transmission telemetry, and fallback metadata
+            let poll_app = handle.clone();
+            tauri::async_runtime::spawn(async move {
+                let mut interval = tokio::time::interval(std::time::Duration::from_millis(1500));
+                let mut prev_bytes: u64 = 0;
+                let mut prev_sid: u64 = 0;
+                loop {
+                    interval.tick().await;
+                    let st = poll_app.state::<AppState>();
+                    let (cur_status, cur_sid) = {
+                        let guard = st.inner.lock().unwrap();
+                        (guard.status.clone(), guard.session_id)
+                    };
+                    if cur_status == "stopped" || cur_status == "paused" {
+                        prev_bytes = 0;
+                        prev_sid = cur_sid;
+                        continue;
+                    }
+                    let snap = st.audio.query();
+                    let delta_kbs = if cur_sid == prev_sid && snap.read_bytes >= prev_bytes {
+                        let diff = snap.read_bytes - prev_bytes;
+                        if diff > 0 {
+                            Some((diff as f32 / 1.5) / 1000.0)
+                        } else {
+                            None
+                        }
+                    } else {
+                        None
+                    };
+                    prev_bytes = snap.read_bytes;
+                    prev_sid = cur_sid;
+
+                    let measured_kbs = snap.input_kbs.or(delta_kbs).map(|v| (v * 10.0).round() / 10.0);
+                    let changed = {
+                        let mut guard = st.inner.lock().unwrap();
+                        if guard.session_id != cur_sid {
+                            false
+                        } else {
+                            let mut updated = false;
+                            // libvlc_state_t: 3 = Playing, 6 = Ended, 7 = Error
+                            if snap.state == 3 && guard.status != "playing" {
+                                guard.status = "playing".to_string();
+                                updated = true;
+                            } else if (snap.state == 6 || snap.state == 7) && guard.status != "stopped" {
+                                guard.status = "stopped".to_string();
+                                guard.stream_kbs = None;
+                                guard.stream_kbps = None;
+                                updated = true;
+                            }
+                            if guard.now_playing.is_none() {
+                                if let Some(np) = snap.now_playing.as_deref().and_then(clean_now_playing) {
+                                    guard.now_playing = Some(np);
+                                    updated = true;
+                                }
+                            }
+                            if guard.status == "playing" || guard.status == "buffering" {
+                                if guard.stream_kbs != measured_kbs
+                                    || guard.stream_kbps != snap.stream_kbps
+                                    || guard.read_bytes != snap.read_bytes
+                                {
+                                    guard.stream_kbs = measured_kbs;
+                                    guard.stream_kbps = snap.stream_kbps;
+                                    guard.read_bytes = snap.read_bytes;
+                                    updated = true;
+                                }
+                            }
+                            updated
+                        }
+                    };
+                    if changed {
+                        emit_player_state(&poll_app, &st);
+                    }
+                }
+            });
+
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            let label = window.label().to_string();
+            if label == "main" {
+                match event {
+                    WindowEvent::Resized(_) => {
+                        if window.is_minimized().unwrap_or(false) {
+                            let app = window.app_handle();
+                            let st = app.state::<AppState>();
+                            let show_w = {
+                                let guard = st.inner.lock().unwrap();
+                                guard.settings.widget_on_minimize
+                            };
+                            let _ = window.hide();
+                            if show_w {
+                                show_widget_internal(app, &st);
+                            }
+                        }
+                    }
+                    WindowEvent::CloseRequested { api, .. } => {
+                        let app = window.app_handle();
+                        let st = app.state::<AppState>();
+                        let (is_active, show_w) = {
+                            let guard = st.inner.lock().unwrap();
+                            (guard.status != "stopped", guard.settings.widget_on_minimize)
+                        };
+                        if is_active {
+                            api.prevent_close();
+                            let _ = window.hide();
+                            if show_w {
+                                show_widget_internal(app, &st);
+                            }
+                        } else {
+                            st.audio.stop();
+                            app.exit(0);
+                        }
+                    }
+                    _ => {}
+                }
+            } else if label == "widget" {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            get_bootstrap,
+            play_station,
+            play_external_station,
+            toggle_play_pause,
+            stop_playback,
+            step_station,
+            set_volume,
+            set_mute,
+            toggle_favorite,
+            add_custom_station,
+            remove_custom_station,
+            update_settings,
+            show_widget,
+            hide_widget,
+            show_main_window,
+            search_world_stations,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running Aether");
+}

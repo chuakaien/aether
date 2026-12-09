@@ -1,0 +1,13 @@
+{
+  "name": "aether",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Cross-platform internet radio player for Windows, macOS, Android, Car Head Units & Android Auto",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0"
+  }
+}

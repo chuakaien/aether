@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-catalog:
+    name: Validate Station Catalog
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate stations.json schema & uniqueness
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          from urllib.parse import urlparse
+
+          with open("stations.json", "r", encoding="utf-8") as f:
+              data = json.load(f)
+
+          stations = data.get("stations")
+          assert isinstance(stations, list) and len(stations) > 0, "stations must be a non-empty list"
+
+          seen_ids = set()
+          required = ("id", "name", "location", "country", "language", "genre", "format", "url")
+          for idx, st in enumerate(stations):
+              for key in required:
+                  val = st.get(key)
+                  assert isinstance(val, str) and val.strip(), f"Station #{idx} missing/empty '{key}'"
+              sid = st["id"]
+              assert sid not in seen_ids, f"Duplicate station id: {sid}"
+              seen_ids.add(sid)
+              parsed = urlparse(st["url"])
+              assert parsed.scheme in ("http", "https") and parsed.netloc, f"Invalid URL for {sid}: {st['url']}"
+
+          print(f"Validated {len(stations)} stations successfully.")
+          PY
+
+  android:
+    name: Android (Tests & Debug APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run Android unit tests & assemble Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleDebug --stacktrace
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: aether-android-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+  desktop:
+    name: Desktop (Rust Tests & Check)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Run Rust unit tests & check binary
+        working-directory: src-tauri
+        run: |
+          cargo test --lib
+          cargo check

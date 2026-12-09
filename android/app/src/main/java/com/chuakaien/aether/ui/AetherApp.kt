@@ -1,0 +1,1542 @@
+package com.chuakaien.aether.ui
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioManager
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarOutline
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.chuakaien.aether.BuildConfig
+import com.chuakaien.aether.data.QualityTier
+import com.chuakaien.aether.data.Station
+import com.chuakaien.aether.data.StationQuality
+import com.chuakaien.aether.data.StationScope
+import com.chuakaien.aether.player.PlaybackStatus
+import com.chuakaien.aether.player.PlaybackUiState
+import com.chuakaien.aether.ui.theme.AetherColors
+
+private val DISCOVER_COUNTRIES = listOf(
+    "ALL" to "Global",
+    "SG" to "Singapore",
+    "MY" to "Malaysia",
+    "US" to "US",
+    "GB" to "UK",
+    "AU" to "Australia",
+    "JP" to "Japan",
+    "KR" to "Korea",
+    "CN" to "China",
+    "HK" to "Hong Kong",
+    "TW" to "Taiwan",
+)
+
+@Composable
+fun AetherApp(viewModel: RadioViewModel) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var showAddDialog by remember { mutableStateOf(false) }
+    var showSettingsDialog by remember { mutableStateOf(false) }
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AetherColors.Bg)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+    ) {
+        val isCarLandscape = maxWidth >= 640.dp
+
+        if (isCarLandscape) {
+            CarDashboardLayout(
+                state = state,
+                dockWidth = if (maxWidth >= 1080.dp) 360.dp else 310.dp,
+                onSelectScope = viewModel::selectScope,
+                onSearchChange = viewModel::setSearchQuery,
+                onDiscoverQueryChange = viewModel::setDiscoverQuery,
+                onDiscoverCountryChange = viewModel::setDiscoverCountry,
+                onDiscoverSearch = viewModel::runDiscoverSearch,
+                onPlayStation = viewModel::playStation,
+                onTogglePlayPause = viewModel::togglePlayPause,
+                onSkipNext = viewModel::skipNext,
+                onSkipPrevious = viewModel::skipPrevious,
+                onToggleFavorite = viewModel::toggleFavorite,
+                onDeleteCustom = viewModel::deleteCustomStation,
+                onOpenAdd = { showAddDialog = true },
+                onOpenSettings = { showSettingsDialog = true },
+            )
+        } else {
+            PhonePortraitLayout(
+                state = state,
+                onSelectScope = viewModel::selectScope,
+                onSearchChange = viewModel::setSearchQuery,
+                onDiscoverQueryChange = viewModel::setDiscoverQuery,
+                onDiscoverCountryChange = viewModel::setDiscoverCountry,
+                onDiscoverSearch = viewModel::runDiscoverSearch,
+                onPlayStation = viewModel::playStation,
+                onTogglePlayPause = viewModel::togglePlayPause,
+                onSkipNext = viewModel::skipNext,
+                onSkipPrevious = viewModel::skipPrevious,
+                onToggleFavorite = viewModel::toggleFavorite,
+                onDeleteCustom = viewModel::deleteCustomStation,
+                onOpenAdd = { showAddDialog = true },
+                onOpenSettings = { showSettingsDialog = true },
+            )
+        }
+    }
+
+    if (showAddDialog) {
+        AddStationDialog(
+            onDismiss = { showAddDialog = false },
+            onAdd = { name, url, location, country, language, genre, format ->
+                viewModel.addCustomStation(name, url, location, country, language, genre, format)
+                showAddDialog = false
+            },
+        )
+    }
+
+    if (showSettingsDialog) {
+        CarSettingsDialog(
+            autoResume = state.settings.autoResumeOnOpen,
+            keepScreenOn = state.settings.keepScreenOn,
+            totalStations = state.totalStations,
+            top40Count = state.top40Count,
+            onToggleAutoResume = viewModel::setAutoResume,
+            onToggleKeepScreenOn = viewModel::setKeepScreenOn,
+            onDismiss = { showSettingsDialog = false },
+        )
+    }
+}
+
+@Composable
+private fun CarDashboardLayout(
+    state: MainUiState,
+    dockWidth: Dp,
+    onSelectScope: (StationScope) -> Unit,
+    onSearchChange: (String) -> Unit,
+    onDiscoverQueryChange: (String) -> Unit,
+    onDiscoverCountryChange: (String) -> Unit,
+    onDiscoverSearch: () -> Unit,
+    onPlayStation: (Station) -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onSkipNext: () -> Unit,
+    onSkipPrevious: () -> Unit,
+    onToggleFavorite: (Station) -> Unit,
+    onDeleteCustom: (String) -> Unit,
+    onOpenAdd: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        // Left Car Control Dock
+        CarNowPlayingDock(
+            modifier = Modifier
+                .width(dockWidth)
+                .fillMaxHeight(),
+            playback = state.playback,
+            isFavorite = state.playback.station?.id?.let { it in state.favorites } == true,
+            onTogglePlayPause = onTogglePlayPause,
+            onSkipNext = onSkipNext,
+            onSkipPrevious = onSkipPrevious,
+            onToggleFavorite = { state.playback.station?.let(onToggleFavorite) },
+            onOpenAdd = onOpenAdd,
+            onOpenSettings = onOpenSettings,
+        )
+
+        // Right Station Browser
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            CategoryTabsBar(
+                selected = state.selectedScope,
+                onSelect = onSelectScope,
+                carMode = true,
+            )
+
+            if (state.selectedScope == StationScope.DISCOVER) {
+                DiscoverControlsBar(
+                    discover = state.discover,
+                    onQueryChange = onDiscoverQueryChange,
+                    onCountryChange = onDiscoverCountryChange,
+                    onSearch = onDiscoverSearch,
+                )
+            } else {
+                LocalSearchBar(
+                    query = state.searchQuery,
+                    count = state.visibleStations.size,
+                    scopeLabel = state.selectedScope.label,
+                    onQueryChange = onSearchChange,
+                )
+            }
+
+            StationGridSection(
+                modifier = Modifier.weight(1f),
+                stations = state.visibleStations,
+                favorites = state.favorites,
+                activeStationId = state.playback.station?.id,
+                playbackStatus = state.playback.status,
+                isDiscover = state.selectedScope == StationScope.DISCOVER,
+                discoverLoading = state.discover.loading,
+                discoverError = state.discover.error,
+                minCellWidth = 230.dp,
+                onPlay = onPlayStation,
+                onToggleFavorite = onToggleFavorite,
+                onDeleteCustom = onDeleteCustom,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PhonePortraitLayout(
+    state: MainUiState,
+    onSelectScope: (StationScope) -> Unit,
+    onSearchChange: (String) -> Unit,
+    onDiscoverQueryChange: (String) -> Unit,
+    onDiscoverCountryChange: (String) -> Unit,
+    onDiscoverSearch: () -> Unit,
+    onPlayStation: (Station) -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onSkipNext: () -> Unit,
+    onSkipPrevious: () -> Unit,
+    onToggleFavorite: (Station) -> Unit,
+    onDeleteCustom: (String) -> Unit,
+    onOpenAdd: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Header
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            BrandMark()
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                IconButton(onClick = onOpenAdd) {
+                    Icon(Icons.Rounded.Add, contentDescription = "Add station", tint = AetherColors.Text)
+                }
+                IconButton(onClick = onOpenSettings) {
+                    Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = AetherColors.Text)
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            CategoryTabsBar(
+                selected = state.selectedScope,
+                onSelect = onSelectScope,
+                carMode = false,
+            )
+
+            if (state.selectedScope == StationScope.DISCOVER) {
+                DiscoverControlsBar(
+                    discover = state.discover,
+                    onQueryChange = onDiscoverQueryChange,
+                    onCountryChange = onDiscoverCountryChange,
+                    onSearch = onDiscoverSearch,
+                )
+            } else {
+                LocalSearchBar(
+                    query = state.searchQuery,
+                    count = state.visibleStations.size,
+                    scopeLabel = state.selectedScope.label,
+                    onQueryChange = onSearchChange,
+                )
+            }
+
+            StationGridSection(
+                modifier = Modifier.weight(1f),
+                stations = state.visibleStations,
+                favorites = state.favorites,
+                activeStationId = state.playback.station?.id,
+                playbackStatus = state.playback.status,
+                isDiscover = state.selectedScope == StationScope.DISCOVER,
+                discoverLoading = state.discover.loading,
+                discoverError = state.discover.error,
+                minCellWidth = 300.dp,
+                onPlay = onPlayStation,
+                onToggleFavorite = onToggleFavorite,
+                onDeleteCustom = onDeleteCustom,
+            )
+        }
+
+        // Bottom Apple Music-style Mini Player Bar
+        PortraitNowPlayingBar(
+            playback = state.playback,
+            isFavorite = state.playback.station?.id?.let { it in state.favorites } == true,
+            onTogglePlayPause = onTogglePlayPause,
+            onSkipNext = onSkipNext,
+            onSkipPrevious = onSkipPrevious,
+            onToggleFavorite = { state.playback.station?.let(onToggleFavorite) },
+        )
+    }
+}
+
+@Composable
+private fun BrandMark() {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        Box(
+            modifier = Modifier
+                .size(12.dp)
+                .clip(CircleShape)
+                .background(
+                    Brush.linearGradient(listOf(Color(0xFFFF4558), AetherColors.Accent))
+                ),
+        )
+        Text(
+            text = "Aether",
+            color = AetherColors.Text,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.3).sp,
+        )
+    }
+}
+
+@Composable
+private fun CarNowPlayingDock(
+    modifier: Modifier,
+    playback: PlaybackUiState,
+    isFavorite: Boolean,
+    onTogglePlayPause: () -> Unit,
+    onSkipNext: () -> Unit,
+    onSkipPrevious: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onOpenAdd: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val station = playback.station
+    val isLive = playback.status == PlaybackStatus.PLAYING
+
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        color = AetherColors.Elevated,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (isLive) AetherColors.Accent.copy(alpha = 0.45f) else AetherColors.Border,
+        ),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            AetherColors.Accent.copy(alpha = if (isLive) 0.16f else 0.08f),
+                            AetherColors.Elevated,
+                            AetherColors.Elevated,
+                        )
+                    )
+                )
+                .padding(16.dp),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                // Header row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    BrandMark()
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Surface(
+                            onClick = onOpenAdd,
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color.White.copy(alpha = 0.08f),
+                            modifier = Modifier.size(40.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Rounded.Add,
+                                    contentDescription = "Add station",
+                                    tint = AetherColors.Text,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        }
+                        Surface(
+                            onClick = onOpenSettings,
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color.White.copy(alpha = 0.08f),
+                            modifier = Modifier.size(40.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Rounded.Settings,
+                                    contentDescription = "Car settings",
+                                    tint = AetherColors.Text,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Station Identity & Live Track Metadata
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        EqualizerBadge(status = playback.status, size = 56.dp)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            StatusPill(status = playback.status, reconnectAttempt = playback.reconnectAttempt)
+                            Text(
+                                text = station?.name ?: "Pick a Station",
+                                color = AetherColors.Text,
+                                fontSize = 21.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                lineHeight = 25.sp,
+                            )
+                        }
+                    }
+
+                    if (station != null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                Icons.Rounded.LocationOn,
+                                contentDescription = null,
+                                tint = AetherColors.AccentText,
+                                modifier = Modifier.size(15.dp),
+                            )
+                            Text(
+                                text = "${station.location} • ${station.language}",
+                                color = AetherColors.Muted,
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            QualityPill(formatStr = station.format)
+                        }
+                    }
+
+                    // Live Track / Error Banner
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color.White.copy(alpha = 0.06f),
+                        border = BorderStroke(1.dp, AetherColors.Border),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.MusicNote,
+                                contentDescription = null,
+                                tint = if (playback.errorMessage != null) AetherColors.Warning
+                                else if (playback.nowPlaying != null) AetherColors.AccentText
+                                else AetherColors.Muted,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            val displayLine = when {
+                                playback.errorMessage != null -> playback.errorMessage
+                                !playback.nowPlaying.isNullOrBlank() -> playback.nowPlaying
+                                station != null -> station.genre
+                                else -> "Tap any station or press Play to resume"
+                            }
+                            Text(
+                                text = displayLine,
+                                color = when {
+                                    playback.errorMessage != null -> AetherColors.Warning
+                                    !playback.nowPlaying.isNullOrBlank() -> AetherColors.Text
+                                    else -> AetherColors.Muted
+                                },
+                                fontSize = 14.sp,
+                                fontWeight = if (!playback.nowPlaying.isNullOrBlank()) FontWeight.Medium else FontWeight.Normal,
+                                maxLines = 1,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .basicMarquee(iterations = Int.MAX_VALUE),
+                            )
+                        }
+                    }
+                }
+
+                // Driver-Safe Transport Buttons + Volume
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                    ) {
+                        // Previous Station
+                        Surface(
+                            onClick = onSkipPrevious,
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.09f),
+                            modifier = Modifier.size(54.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Rounded.SkipPrevious,
+                                    contentDescription = "Previous station",
+                                    tint = AetherColors.Text,
+                                    modifier = Modifier.size(30.dp),
+                                )
+                            }
+                        }
+
+                        // Giant Play / Pause
+                        Surface(
+                            onClick = onTogglePlayPause,
+                            shape = CircleShape,
+                            color = AetherColors.Accent,
+                            shadowElevation = 6.dp,
+                            modifier = Modifier.size(72.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                if (playback.status == PlaybackStatus.BUFFERING ||
+                                    playback.status == PlaybackStatus.RECONNECTING
+                                ) {
+                                    CircularProgressIndicator(
+                                        color = Color.White,
+                                        strokeWidth = 3.dp,
+                                        modifier = Modifier.size(30.dp),
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = if (playback.isActive) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                        contentDescription = if (playback.isActive) "Pause" else "Play",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(38.dp),
+                                    )
+                                }
+                            }
+                        }
+
+                        // Next Station
+                        Surface(
+                            onClick = onSkipNext,
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.09f),
+                            modifier = Modifier.size(54.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Rounded.SkipNext,
+                                    contentDescription = "Next station",
+                                    tint = AetherColors.Text,
+                                    modifier = Modifier.size(30.dp),
+                                )
+                            }
+                        }
+
+                        // Favorite Toggle
+                        Surface(
+                            onClick = onToggleFavorite,
+                            enabled = station != null,
+                            shape = CircleShape,
+                            color = if (isFavorite) AetherColors.AccentSoft else Color.White.copy(alpha = 0.07f),
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
+                                    contentDescription = "Toggle favorite",
+                                    tint = if (isFavorite) AetherColors.Accent else AetherColors.Muted,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    SystemVolumeControl()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SystemVolumeControl() {
+    val context = LocalContext.current
+    val audioManager = remember(context) {
+        context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    }
+    val maxVolume = remember(audioManager) {
+        audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+    }
+    var currentVol by remember {
+        mutableFloatStateOf(audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat())
+    }
+    var lastNonZero by remember { mutableFloatStateOf((maxVolume * 0.6f).coerceAtLeast(1f)) }
+
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                val vol = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()
+                currentVol = vol
+                if (vol > 0f) lastNonZero = vol
+            }
+        }
+        val filter = IntentFilter("android.media.VOLUME_CHANGED_ACTION")
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        onDispose {
+            runCatching { context.unregisterReceiver(receiver) }
+        }
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        IconButton(
+            onClick = {
+                val target = if (currentVol > 0f) 0 else lastNonZero.toInt().coerceIn(1, maxVolume)
+                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                currentVol = target.toFloat()
+            },
+            modifier = Modifier.size(36.dp),
+        ) {
+            Icon(
+                imageVector = if (currentVol <= 0f) Icons.AutoMirrored.Rounded.VolumeOff
+                else Icons.AutoMirrored.Rounded.VolumeUp,
+                contentDescription = "Mute toggle",
+                tint = if (currentVol <= 0f) AetherColors.Accent else AetherColors.Muted,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+
+        Slider(
+            value = currentVol,
+            onValueChange = { v ->
+                currentVol = v
+                if (v > 0f) lastNonZero = v
+                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, v.toInt().coerceIn(0, maxVolume), 0)
+            },
+            valueRange = 0f..maxVolume.toFloat(),
+            colors = SliderDefaults.colors(
+                thumbColor = Color.White,
+                activeTrackColor = AetherColors.Accent,
+                inactiveTrackColor = Color.White.copy(alpha = 0.16f),
+            ),
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun PortraitNowPlayingBar(
+    playback: PlaybackUiState,
+    isFavorite: Boolean,
+    onTogglePlayPause: () -> Unit,
+    onSkipNext: () -> Unit,
+    onSkipPrevious: () -> Unit,
+    onToggleFavorite: () -> Unit,
+) {
+    val station = playback.station
+    Surface(
+        color = AetherColors.Elevated,
+        border = BorderStroke(1.dp, AetherColors.Border),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                EqualizerBadge(status = playback.status, size = 44.dp)
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = station?.name ?: "Pick a Station",
+                            color = AetherColors.Text,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (playback.status != PlaybackStatus.IDLE) {
+                            StatusPill(status = playback.status, reconnectAttempt = playback.reconnectAttempt)
+                        }
+                    }
+                    val sub = playback.errorMessage
+                        ?: playback.nowPlaying
+                        ?: station?.let { "${it.location} • ${it.genre}" }
+                        ?: "Tap any station to tune in"
+                    Text(
+                        text = sub,
+                        color = if (playback.errorMessage != null) AetherColors.Warning
+                        else if (playback.nowPlaying != null) AetherColors.AccentText
+                        else AetherColors.Muted,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
+                    )
+                }
+
+                IconButton(onClick = onSkipPrevious, modifier = Modifier.size(38.dp)) {
+                    Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = AetherColors.Text)
+                }
+                Surface(
+                    onClick = onTogglePlayPause,
+                    shape = CircleShape,
+                    color = AetherColors.Accent,
+                    modifier = Modifier.size(44.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (playback.status == PlaybackStatus.BUFFERING ||
+                            playback.status == PlaybackStatus.RECONNECTING
+                        ) {
+                            CircularProgressIndicator(
+                                color = Color.White,
+                                strokeWidth = 2.5.dp,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        } else {
+                            Icon(
+                                imageVector = if (playback.isActive) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                contentDescription = "Play or pause",
+                                tint = Color.White,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                    }
+                }
+                IconButton(onClick = onSkipNext, modifier = Modifier.size(38.dp)) {
+                    Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = AetherColors.Text)
+                }
+                IconButton(
+                    onClick = onToggleFavorite,
+                    enabled = station != null,
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        imageVector = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
+                        contentDescription = "Favorite",
+                        tint = if (isFavorite) AetherColors.Accent else AetherColors.Muted,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryTabsBar(
+    selected: StationScope,
+    onSelect: (StationScope) -> Unit,
+    carMode: Boolean,
+) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = 2.dp),
+    ) {
+        items(StationScope.entries) { scope ->
+            val isSelected = scope == selected
+            Surface(
+                onClick = { onSelect(scope) },
+                shape = RoundedCornerShape(12.dp),
+                color = if (isSelected) AetherColors.Accent else AetherColors.Card,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = if (isSelected) AetherColors.AccentHover else AetherColors.Border,
+                ),
+                modifier = Modifier.height(if (carMode) 44.dp else 38.dp),
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = if (carMode) 16.dp else 13.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = scope.label,
+                        color = if (isSelected) Color.White else AetherColors.Text,
+                        fontSize = if (carMode) 14.sp else 13.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LocalSearchBar(
+    query: String,
+    count: Int,
+    scopeLabel: String,
+    onQueryChange: (String) -> Unit,
+) {
+    val focusManager = LocalFocusManager.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            placeholder = {
+                Text(
+                    "Filter $scopeLabel ($count stations)...",
+                    color = AetherColors.Muted,
+                    fontSize = 14.sp,
+                )
+            },
+            leadingIcon = {
+                Icon(Icons.Rounded.Search, contentDescription = null, tint = AetherColors.Muted)
+            },
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = { onQueryChange("") }) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Clear", tint = AetherColors.Muted)
+                    }
+                }
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = AetherColors.Card,
+                unfocusedContainerColor = AetherColors.Card,
+                focusedBorderColor = AetherColors.Accent,
+                unfocusedBorderColor = AetherColors.Border,
+                focusedTextColor = AetherColors.Text,
+                unfocusedTextColor = AetherColors.Text,
+                cursorColor = AetherColors.Accent,
+            ),
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun DiscoverControlsBar(
+    discover: DiscoverState,
+    onQueryChange: (String) -> Unit,
+    onCountryChange: (String) -> Unit,
+    onSearch: () -> Unit,
+) {
+    val focusManager = LocalFocusManager.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedTextField(
+                value = discover.query,
+                onValueChange = onQueryChange,
+                placeholder = {
+                    Text(
+                        "Search global stations (Radio Browser)...",
+                        color = AetherColors.Muted,
+                        fontSize = 14.sp,
+                    )
+                },
+                leadingIcon = {
+                    Icon(Icons.Rounded.Search, contentDescription = null, tint = AetherColors.Muted)
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = {
+                    focusManager.clearFocus()
+                    onSearch()
+                }),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = AetherColors.Card,
+                    unfocusedContainerColor = AetherColors.Card,
+                    focusedBorderColor = AetherColors.Accent,
+                    unfocusedBorderColor = AetherColors.Border,
+                    focusedTextColor = AetherColors.Text,
+                    unfocusedTextColor = AetherColors.Text,
+                    cursorColor = AetherColors.Accent,
+                ),
+                modifier = Modifier.weight(1f),
+            )
+            Button(
+                onClick = {
+                    focusManager.clearFocus()
+                    onSearch()
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = AetherColors.Accent),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.height(52.dp),
+            ) {
+                Text("Search", fontWeight = FontWeight.SemiBold)
+            }
+        }
+
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(DISCOVER_COUNTRIES) { (code, label) ->
+                val active = discover.countryCode == code
+                Surface(
+                    onClick = { onCountryChange(code) },
+                    shape = RoundedCornerShape(999.dp),
+                    color = if (active) AetherColors.AccentSoft else AetherColors.Card,
+                    border = BorderStroke(
+                        1.dp,
+                        if (active) AetherColors.Accent else AetherColors.Border,
+                    ),
+                ) {
+                    Text(
+                        text = label,
+                        color = if (active) AetherColors.AccentText else AetherColors.Muted,
+                        fontSize = 12.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StationGridSection(
+    modifier: Modifier,
+    stations: List<Station>,
+    favorites: Set<String>,
+    activeStationId: String?,
+    playbackStatus: PlaybackStatus,
+    isDiscover: Boolean,
+    discoverLoading: Boolean,
+    discoverError: String?,
+    minCellWidth: Dp,
+    onPlay: (Station) -> Unit,
+    onToggleFavorite: (Station) -> Unit,
+    onDeleteCustom: (String) -> Unit,
+) {
+    Box(modifier = modifier.fillMaxWidth()) {
+        when {
+            isDiscover && discoverLoading -> {
+                Column(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    CircularProgressIndicator(color = AetherColors.Accent)
+                    Text("Searching Radio Browser...", color = AetherColors.Muted, fontSize = 14.sp)
+                }
+            }
+
+            isDiscover && discoverError != null && stations.isEmpty() -> {
+                Text(
+                    text = discoverError,
+                    color = AetherColors.Warning,
+                    fontSize = 14.sp,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(24.dp),
+                )
+            }
+
+            stations.isEmpty() -> {
+                Column(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        Icons.Rounded.Radio,
+                        contentDescription = null,
+                        tint = AetherColors.Muted,
+                        modifier = Modifier.size(36.dp),
+                    )
+                    Text(
+                        text = "No stations match this filter",
+                        color = AetherColors.Muted,
+                        fontSize = 15.sp,
+                    )
+                }
+            }
+
+            else -> {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = minCellWidth),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 14.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    items(stations, key = { it.id }) { station ->
+                        val isActive = station.id == activeStationId
+                        val isFav = station.id in favorites
+                        StationCard(
+                            station = station,
+                            isActive = isActive,
+                            isPlaying = isActive && playbackStatus == PlaybackStatus.PLAYING,
+                            isFavorite = isFav,
+                            onClick = { onPlay(station) },
+                            onToggleFavorite = { onToggleFavorite(station) },
+                            onDeleteCustom = if (station.custom) ({ onDeleteCustom(station.id) }) else null,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StationCard(
+    station: Station,
+    isActive: Boolean,
+    isPlaying: Boolean,
+    isFavorite: Boolean,
+    onClick: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onDeleteCustom: (() -> Unit)?,
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (isActive) AetherColors.ActiveCard else AetherColors.Card,
+        border = BorderStroke(
+            width = if (isActive) 1.5.dp else 1.dp,
+            color = if (isActive) AetherColors.Accent else AetherColors.Border,
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            // Band 1: Station Name + Live dot + Favorite Star
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (isPlaying) {
+                    Box(
+                        modifier = Modifier
+                            .size(9.dp)
+                            .clip(CircleShape)
+                            .background(AetherColors.Accent),
+                    )
+                }
+                Text(
+                    text = station.name,
+                    color = AetherColors.Text,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (onDeleteCustom != null) {
+                    IconButton(
+                        onClick = onDeleteCustom,
+                        modifier = Modifier.size(34.dp),
+                    ) {
+                        Icon(
+                            Icons.Rounded.DeleteOutline,
+                            contentDescription = "Remove custom station",
+                            tint = AetherColors.Muted,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = onToggleFavorite,
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        imageVector = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
+                        contentDescription = "Favorite",
+                        tint = if (isFavorite) AetherColors.Accent else AetherColors.Muted,
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
+            }
+
+            // Band 2: Location + Genre
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Icon(
+                    Icons.Rounded.LocationOn,
+                    contentDescription = null,
+                    tint = AetherColors.AccentText,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    text = "${station.location} • ${station.genre}",
+                    color = AetherColors.Muted,
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            // Band 3: Language left, Quality badge right
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color.White.copy(alpha = 0.07f),
+                ) {
+                    Text(
+                        text = station.language,
+                        color = AetherColors.Muted,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(6.dp))
+                QualityPill(formatStr = station.format)
+            }
+        }
+    }
+}
+
+@Composable
+private fun QualityPill(formatStr: String) {
+    val meta = remember(formatStr) { StationQuality.parse(formatStr) }
+    val (bg, fg) = when (meta.tier) {
+        QualityTier.HIGH -> AetherColors.QualityHighBg to AetherColors.Success
+        QualityTier.MID -> AetherColors.QualityMidBg to AetherColors.QualityMidText
+        QualityTier.LOW -> AetherColors.QualityLowBg to AetherColors.Warning
+    }
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = bg,
+    ) {
+        Text(
+            text = "${meta.label} · ${meta.raw}",
+            color = fg,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+        )
+    }
+}
+
+@Composable
+private fun StatusPill(status: PlaybackStatus, reconnectAttempt: Int) {
+    val (label, bg, fg) = when (status) {
+        PlaybackStatus.PLAYING -> Triple("LIVE", AetherColors.AccentSoft, AetherColors.AccentText)
+        PlaybackStatus.BUFFERING -> Triple("BUFFERING", Color.White.copy(alpha = 0.10f), AetherColors.Text)
+        PlaybackStatus.RECONNECTING -> Triple("RECONNECTING ($reconnectAttempt)", AetherColors.QualityLowBg, AetherColors.Warning)
+        PlaybackStatus.PAUSED -> Triple("PAUSED", Color.White.copy(alpha = 0.08f), AetherColors.Muted)
+        PlaybackStatus.ERROR -> Triple("SIGNAL LOST", AetherColors.QualityLowBg, AetherColors.Danger)
+        PlaybackStatus.IDLE -> Triple("READY", Color.White.copy(alpha = 0.08f), AetherColors.Muted)
+    }
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = bg,
+        border = BorderStroke(1.dp, fg.copy(alpha = 0.35f)),
+    ) {
+        Text(
+            text = label,
+            color = fg,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.6.sp,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
+}
+
+@Composable
+private fun EqualizerBadge(status: PlaybackStatus, size: Dp) {
+    val playing = status == PlaybackStatus.PLAYING
+    val transition = rememberInfiniteTransition(label = "eq")
+    val bar1 by transition.animateFloat(
+        initialValue = 0.3f,
+        targetValue = 0.9f,
+        animationSpec = infiniteRepeatable(tween(420, easing = LinearEasing), RepeatMode.Reverse),
+        label = "b1",
+    )
+    val bar2 by transition.animateFloat(
+        initialValue = 0.85f,
+        targetValue = 0.35f,
+        animationSpec = infiniteRepeatable(tween(540, easing = LinearEasing), RepeatMode.Reverse),
+        label = "b2",
+    )
+    val bar3 by transition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(tween(380, easing = LinearEasing), RepeatMode.Reverse),
+        label = "b3",
+    )
+    val bar4 by transition.animateFloat(
+        initialValue = 0.7f,
+        targetValue = 0.25f,
+        animationSpec = infiniteRepeatable(tween(490, easing = LinearEasing), RepeatMode.Reverse),
+        label = "b4",
+    )
+
+    val heights = if (playing) listOf(bar1, bar2, bar3, bar4) else listOf(0.32f, 0.58f, 0.42f, 0.28f)
+
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = AetherColors.AccentSoft,
+        border = BorderStroke(1.dp, AetherColors.Accent.copy(alpha = 0.4f)),
+        modifier = Modifier.size(size),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = size * 0.22f, vertical = size * 0.22f),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            heights.forEach { frac ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(frac)
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(if (playing) AetherColors.Accent else AetherColors.AccentText.copy(alpha = 0.65f)),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CarSettingsDialog(
+    autoResume: Boolean,
+    keepScreenOn: Boolean,
+    totalStations: Int,
+    top40Count: Int,
+    onToggleAutoResume: (Boolean) -> Unit,
+    onToggleKeepScreenOn: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = AetherColors.Elevated,
+        titleContentColor = AetherColors.Text,
+        textContentColor = AetherColors.Text,
+        icon = {
+            Icon(Icons.Rounded.DirectionsCar, contentDescription = null, tint = AetherColors.Accent)
+        },
+        title = { Text("Car & Playback Settings", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text("Auto-resume on launch", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Text(
+                            "Resume your last radio station automatically when Aether opens.",
+                            color = AetherColors.Muted,
+                            fontSize = 12.sp,
+                        )
+                    }
+                    Switch(
+                        checked = autoResume,
+                        onCheckedChange = onToggleAutoResume,
+                        colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AetherColors.Accent),
+                    )
+                }
+
+                HorizontalDivider(color = AetherColors.Border)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text("Keep screen awake while playing", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Text(
+                            "Prevents the head unit screen from dimming while Aether is visible.",
+                            color = AetherColors.Muted,
+                            fontSize = 12.sp,
+                        )
+                    }
+                    Switch(
+                        checked = keepScreenOn,
+                        onCheckedChange = onToggleKeepScreenOn,
+                        colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AetherColors.Accent),
+                    )
+                }
+
+                HorizontalDivider(color = AetherColors.Border)
+
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        "Always Active Car Integrations",
+                        color = AetherColors.AccentText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        "• Steering wheel Next / Previous & Play / Pause\n" +
+                            "• Auto-ducking for Waze, Google Maps & phone calls\n" +
+                            "• Auto-reconnect after tunnel / basement signal drops\n" +
+                            "• Android Auto MediaLibraryService browse tree",
+                        color = AetherColors.Muted,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp,
+                    )
+                }
+
+                Text(
+                    text = "Aether v${BuildConfig.VERSION_NAME} • $totalStations stations ($top40Count Top 40)",
+                    color = AetherColors.Muted,
+                    fontSize = 11.sp,
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onDismiss,
+                colors = ButtonDefaults.buttonColors(containerColor = AetherColors.Accent),
+            ) {
+                Text("Done")
+            }
+        },
+    )
+}
+
+@Composable
+private fun AddStationDialog(
+    onDismiss: () -> Unit,
+    onAdd: (
+        name: String,
+        url: String,
+        location: String,
+        country: String,
+        language: String,
+        genre: String,
+        format: String,
+    ) -> Unit,
+) {
+    var name by remember { mutableStateOf("") }
+    var url by remember { mutableStateOf("") }
+    var location by remember { mutableStateOf("Singapore, SG") }
+    var country by remember { mutableStateOf("SG") }
+    var language by remember { mutableStateOf("English") }
+    var genre by remember { mutableStateOf("Top 40 / Hits") }
+    var format by remember { mutableStateOf("AAC 128k") }
+
+    val valid = name.isNotBlank() &&
+        (url.trim().startsWith("http://") || url.trim().startsWith("https://"))
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = AetherColors.Elevated,
+        titleContentColor = AetherColors.Text,
+        textContentColor = AetherColors.Text,
+        title = { Text("Add Custom Station", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DialogField("Station Name *", name) { name = it }
+                DialogField("Stream URL (http/https) *", url) { url = it }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.weight(1f)) {
+                        DialogField("Location", location) { location = it }
+                    }
+                    Box(Modifier.width(86.dp)) {
+                        DialogField("Code", country) { country = it.take(2).uppercase() }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.weight(1f)) {
+                        DialogField("Language", language) { language = it }
+                    }
+                    Box(Modifier.weight(1f)) {
+                        DialogField("Format", format) { format = it }
+                    }
+                }
+                DialogField("Genre", genre) { genre = it }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onAdd(name, url, location, country, language, genre, format) },
+                enabled = valid,
+                colors = ButtonDefaults.buttonColors(containerColor = AetherColors.Accent),
+            ) {
+                Text("Add & Play")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = AetherColors.Muted)
+            }
+        },
+    )
+}
+
+@Composable
+private fun DialogField(label: String, value: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label, fontSize = 12.sp) },
+        singleLine = true,
+        shape = RoundedCornerShape(10.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = AetherColors.Accent,
+            unfocusedBorderColor = AetherColors.Border,
+            focusedLabelColor = AetherColors.AccentText,
+            unfocusedLabelColor = AetherColors.Muted,
+            focusedTextColor = AetherColors.Text,
+            unfocusedTextColor = AetherColors.Text,
+            cursorColor = AetherColors.Accent,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}

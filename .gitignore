@@ -1,0 +1,36 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+dist/
+build/
+*.spec
+
+# Node / Electron / Tauri
+node_modules/
+target/
+out/
+.vite/
+src-tauri/gen/
+
+# IDE
+.vscode/
+.idea/
+
+# Android
+android/.gradle/
+android/local.properties
+android/keystore.properties
+android/app/build/
+android/build/
+android/app/src/main/assets/stations.json
+*.jks
+*.keystore
+*.apk
+*.aab

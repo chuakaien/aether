@@ -1,0 +1,31 @@
+name: Feature Request
+description: Suggest an enhancement or new capability for Aether.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Target Platform
+      options:
+        - Both Android & Desktop
+        - Android (Car Head Unit / Phone / Android Auto)
+        - Desktop (Windows / macOS)
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Motivation / Use Case
+      description: What problem does this solve or how would it improve listening/driving?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe how you'd like this feature to work.
+    validations:
+      required: true
