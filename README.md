@@ -4,12 +4,12 @@
 
 # Aether
 
-**A sleek, lightweight internet radio player for Windows, Android Car Head Units, Android Auto & Phones.**
+**A sleek, lightweight internet radio player for Windows & Android.**
 
 [![CI](https://github.com/chuakaien/aether/actions/workflows/ci.yml/badge.svg)](https://github.com/chuakaien/aether/actions/workflows/ci.yml)
 [![Latest Release](https://img.shields.io/github/v/release/chuakaien/aether?color=fa233b&label=release)](https://github.com/chuakaien/aether/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20Android%20Auto%20%7C%20Windows-1c1c1e)](#downloads)
+[![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20Windows-1c1c1e)](#downloads)
 [![Stations](https://img.shields.io/badge/catalog-108%20verified%20stations-30d158)](docs/STATIONS.md)
 
 [Downloads](#downloads) · [Features](#features) · [Station Catalog](docs/STATIONS.md) · [Android Car & Auto](docs/ANDROID_CAR.md) · [Building](docs/BUILDING.md) · [Contributing](CONTRIBUTING.md)
@@ -22,7 +22,7 @@
 
 **Aether** brings a refined, distraction-free dark listening experience to both your desktop and your car dashboard—powered by a single, live-verified **108-station** global catalog ([`stations.json`](stations.json)) plus on-demand access to **45,000+ stations** via [Radio Browser](https://www.radio-browser.info/).
 
-- **Android (`android/`):** Native **Kotlin + Jetpack Compose + Media3 ExoPlayer** app built specifically for aftermarket Android car head units, Android Auto, and phones. Zero external dependencies required.
+- **Android (`android/`):** Native **Kotlin + Jetpack Compose + Media3 ExoPlayer** app with adaptive layouts for phones, car head units, and Android Auto. Zero external dependencies required.
 - **Desktop (`src/` + `src-tauri/`):** Fast, minimal **Rust + Tauri v2 + libVLC** desktop app for Windows *(macOS planned)* with a floating always-on-top mini widget and system tray quick-tune menu.
 
 ---
@@ -33,14 +33,14 @@ Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/a
 
 | Platform | Package | Requirements & Quick Install |
 | --- | --- | --- |
-| **Android** *(Car Head Unit, Phone & Android Auto)* | `Aether-v0.4.0-android.apk` | **Android 8.0+ (API 26+)**. Download on your head unit or transfer via USB, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md). |
+| **Android** | `Aether-v0.4.0-android.apk` | **Android 8.0+ (API 26+)**. Download the `.apk`, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md) for head unit & Android Auto setup. |
 | **Windows** *(Portable x64)* | `Aether-v0.4.0-windows-x64-portable.zip` | Install [**VLC Media Player**](https://www.videolan.org/vlc/), extract the `.zip`, and run **`Aether.exe`** *(keep `WebView2Loader.dll` beside it if included)*. |
 
 ---
 
 ## Features
 
-| Capability | Android *(Car, Phone & Auto)* | Desktop *(Windows)* |
+| Capability | Android | Windows |
 | --- | --- | --- |
 | **Curated Catalog** | 108 live-verified stations auto-synced from `stations.json` + **Top 40** tab (22 global CHR stations) | Identical 108-station catalog + **Top 40** tab + quality-tier sorting (`HD` / `High` / `Std` / `Low`) |
 | **Global Discovery** | Search **45,000+ stations** via Radio Browser with country filters & one-tap save | Search **45,000+ stations** via Radio Browser with country filters & one-tap save |

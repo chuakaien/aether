@@ -9,7 +9,7 @@ body:
       label: Target Platform
       options:
         - Both Android & Desktop
-        - Android (Car Head Unit / Phone / Android Auto)
+        - Android
         - Desktop (Windows / macOS)
     validations:
       required: true

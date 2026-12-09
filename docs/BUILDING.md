@@ -42,7 +42,7 @@ cargo test --lib
 
 ---
 
-## Building Android (Car Head Unit, Phone & Android Auto)
+## Building Android
 
 ### Prerequisites
 - **JDK 17 or 21** (recommended: Eclipse Temurin or Microsoft OpenJDK 21)

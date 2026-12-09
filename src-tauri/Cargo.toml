@@ -1,7 +1,7 @@
 [package]
 name = "aether"
 version = "0.4.0"
-description = "Cross-platform internet radio player for Windows, macOS, Android, Car Head Units & Android Auto"
+description = "Lightweight cross-platform internet radio player for Windows and Android"
 authors = ["chuakaien"]
 edition = "2021"
 
