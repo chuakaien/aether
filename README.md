@@ -12,7 +12,7 @@
 [![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20Windows%20%7C%20macOS-1c1c1e)](#downloads)
 [![Stations](https://img.shields.io/badge/catalog-108%20verified%20stations-30d158)](docs/STATIONS.md)
 
-[Downloads](#downloads) · [Features](#features) · [Station Catalog](docs/STATIONS.md) · [macOS Guide](docs/MACOS.md) · [Android Car & Auto](docs/ANDROID_CAR.md) · [Building](docs/BUILDING.md) · [Contributing](CONTRIBUTING.md)
+[Downloads](#downloads) · [Features](#features) · [Audio Quality Tiers](#audio-quality-tiers) · [Station Catalog](docs/STATIONS.md) · [macOS Guide](docs/MACOS.md) · [Android Car & Auto](docs/ANDROID_CAR.md) · [Building](docs/BUILDING.md) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -71,6 +71,32 @@ Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/a
 | **Ergonomics** | Auto-resume on launch, steering-wheel Next/Prev station zapping, Waze/Maps audio ducking, tunnel auto-reconnect, keep-screen-awake toggle | Tray / menu bar controls, macOS Dock reopen, minimize-to-mini-widget option, single-instance protection |
 | **Custom Stations** | Add custom HTTP/HTTPS/M3U8 streams & favorites *(persisted across APK upgrades)* | Add custom HTTP/HTTPS/M3U8 streams & favorites *(saved in `%APPDATA%\com.chuakaien.aether` on Windows or `~/Library/Application Support/com.chuakaien.aether` on macOS)* |
 | **In-App Updates** | Automatic GitHub Releases check, SHA-256 verification, live progress bar & 1-tap APK install | Automatic GitHub Releases check, SHA-256 verification, 1-click self-replace & restart on Windows, quarantine-free DMG auto-open on macOS |
+
+---
+
+## Audio Quality Tiers
+
+Each station card displays a quality pill formatted as **`<Tier> · <Format>`** (for example `HD · AAC 320k` or `Std · AAC+ 64k`). Because modern codecs like **AAC+ (HE-AAC)** sound far better at lower bitrates than older **MP3** streams, Aether ranks stations using an **MP3-equivalent score** (`bitrate × codec efficiency`) rather than raw `kbps` alone:
+
+### Tier Breakdown
+
+| Tier | Badge Color | Equivalent Score | Typical Formats | Listening Experience & Approx. Data |
+| --- | :---: | :---: | --- | --- |
+| **HD** | Green | `≥ 220` *(or FLAC)* | `FLAC`, `AAC 320k`, `HLS AAC 256k`, `MP3 320k`, `AAC+ 128k` | Best — near-transparent stereo / studio fidelity *(~90–145 MB/hr)* |
+| **High** | Blue | `140 – 219` | `AAC+ 96k`, `AAC 128k`, `HLS AAC 128k`, `MP3 192k`, `MP3 160k` | Crisp stereo music quality *(~45–85 MB/hr)* |
+| **Std** | Gray | `85 – 139` | `AAC+ 64k`, `MP3 128k`, `MP3 96k`, `AAC 96k`, `HLS AAC 64k` | Clean everyday FM broadcast quality *(~30–60 MB/hr)* |
+| **Low** | Amber | `< 85` | `AAC 48k`, `HLS AAC+ 36k`, `MP3 56k`, `AAC 32k`, `HLS AAC 24k` | Speech-friendly / mobile data-saver bitrate *(~12–22 MB/hr)* |
+
+### Codecs & Protocols
+
+| Label | Efficiency | What It Means |
+| --- | :---: | --- |
+| **FLAC** | Lossless | Uncompressed studio-grade lossless audio |
+| **Opus** | `2.1×` MP3 | Ultra-efficient modern audio codec |
+| **AAC+ / HE-AAC** | `2.0×` MP3 | High-efficiency AAC — `AAC+ 64k` matches roughly `MP3 128k` |
+| **AAC / AAC-LC** | `1.35×` MP3 | Cleaner stereo detail than MP3 at the same bitrate |
+| **MP3** | `1.0×` *(baseline)* | Classic universal broadcast codec |
+| **HLS** | *(transport)* | Segmented `.m3u8` HTTP Live Streaming protocol carrying AAC or MP3 audio inside (does not change audio quality on its own) |
 
 ---
 
