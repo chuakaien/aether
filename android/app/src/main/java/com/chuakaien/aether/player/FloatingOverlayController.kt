@@ -239,7 +239,12 @@ class FloatingOverlayController(
             isEnabled = station != null
             setImageResource(if (isFav) R.drawable.ic_overlay_star else R.drawable.ic_overlay_star_outline)
             imageTintList = ColorStateList.valueOf(if (isFav) COLOR_ACCENT else COLOR_MUTED)
-            background = circleBg(if (isFav) COLOR_ACCENT_SOFT else 0x14FFFFFF)
+            background = roundedRect(
+                fillColor = if (isFav) COLOR_ACCENT_SOFT else 0x14FFFFFF,
+                strokeColor = if (isFav) COLOR_ACCENT_BORDER else 0x00000000,
+                strokeWidthPx = dp(1),
+                radiusPx = dp(7).toFloat(),
+            )
         }
 
         if (isDrawerOpen) {
@@ -274,16 +279,16 @@ class FloatingOverlayController(
     }
 
     private fun buildCardView(): LinearLayout {
-        val cardWidth = dp(336)
+        val cardWidth = dp(328)
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = FrameLayout.LayoutParams(cardWidth, ViewGroup.LayoutParams.WRAP_CONTENT)
-            setPadding(dp(12), dp(10), dp(12), dp(12))
+            setPadding(dp(10), dp(8), dp(10), dp(9))
             elevation = dp(12).toFloat()
-            background = roundedRect(COLOR_CARD_BG, COLOR_BORDER, dp(1), dp(16).toFloat())
+            background = roundedRect(COLOR_CARD_BG, COLOR_BORDER, dp(1), dp(14).toFloat())
         }
 
-        // Header / Drag Handle Bar
+        // Row 1: Ultra-compact Header / Drag Handle Bar
         val header = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -291,34 +296,21 @@ class FloatingOverlayController(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             )
-            setPadding(0, 0, 0, dp(8))
+            setPadding(0, 0, 0, dp(6))
         }
         attachDragListener(header, onClick = null)
 
         val dot = View(context).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(8), dp(8)).apply {
-                marginEnd = dp(6)
+            layoutParams = LinearLayout.LayoutParams(dp(7), dp(7)).apply {
+                marginEnd = dp(5)
             }
             background = circleBg(COLOR_ACCENT)
         }
         val brand = TextView(context).apply {
             text = "Aether"
-            setTextColor(COLOR_TEXT)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-            typeface = Typeface.DEFAULT_BOLD
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply {
-                marginEnd = dp(6)
-            }
-        }
-        val status = TextView(context).apply {
-            text = "READY"
             setTextColor(COLOR_MUTED)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(6), dp(2), dp(6), dp(2))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -326,24 +318,37 @@ class FloatingOverlayController(
                 marginEnd = dp(5)
             }
         }
+        val status = TextView(context).apply {
+            text = "READY"
+            setTextColor(COLOR_MUTED)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(5), dp(1), dp(5), dp(1))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                marginEnd = dp(4)
+            }
+        }
         statusBadge = status
 
         val speedRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(6), dp(2), dp(6), dp(2))
+            setPadding(dp(5), dp(1), dp(5), dp(1))
             background = roundedRect(0x16FFFFFF, 0x24FFFFFF, dp(1), dp(99).toFloat())
             visibility = View.GONE
         }
         val speedDot = View(context).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(5), dp(5)).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(4), dp(4)).apply {
                 marginEnd = dp(4)
             }
             background = circleBg(COLOR_SUCCESS)
         }
         val speedLabel = TextView(context).apply {
             setTextColor(COLOR_TEXT)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
             typeface = Typeface.DEFAULT_BOLD
         }
         speedRow.addView(speedDot)
@@ -354,6 +359,11 @@ class FloatingOverlayController(
         val spacer = View(context).apply {
             layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
         }
+
+        val starBtn = smallHeaderButton(R.drawable.ic_overlay_star_outline, "Favorite") {
+            latestState.station?.let(onToggleFavorite)
+        }
+        favBtn = starBtn
 
         val btnList = smallHeaderButton(R.drawable.ic_overlay_list, "Stations") {
             isDrawerOpen = !isDrawerOpen
@@ -378,27 +388,26 @@ class FloatingOverlayController(
         header.addView(status)
         header.addView(speedRow)
         header.addView(spacer)
+        header.addView(starBtn)
         header.addView(btnList)
         header.addView(btnCollapse)
         header.addView(btnOpen)
         header.addView(btnClose)
 
-        // Main Info Row (Sharp square album art + Station + Scrolling Track)
-        val infoRow = LinearLayout(context).apply {
+        // Row 2: Compact Player Bar (Sharp 46dp Art + Station/Song + Inline Prev/Play/Next)
+        val playerRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply {
-                bottomMargin = dp(10)
-            }
+            )
         }
-        attachDragListener(infoRow, onClick = null)
+        attachDragListener(playerRow, onClick = null)
 
         val art = ImageView(context).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(60), dp(60)).apply {
-                marginEnd = dp(10)
+            layoutParams = LinearLayout.LayoutParams(dp(46), dp(46)).apply {
+                marginEnd = dp(9)
             }
             scaleType = ImageView.ScaleType.CENTER_CROP
             background = roundedRect(COLOR_ACCENT_SOFT, COLOR_ACCENT_BORDER, dp(1), 0f)
@@ -407,12 +416,14 @@ class FloatingOverlayController(
 
         val textCol = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(8)
+            }
         }
         val stTitle = TextView(context).apply {
             text = "Aether"
             setTextColor(COLOR_TEXT)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             typeface = Typeface.DEFAULT_BOLD
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -420,7 +431,7 @@ class FloatingOverlayController(
         val trTitle = TextView(context).apply {
             text = "Tap stations list to tune in"
             setTextColor(COLOR_MUTED)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
             maxLines = 1
             isSingleLine = true
             ellipsize = TextUtils.TruncateAt.MARQUEE
@@ -430,7 +441,7 @@ class FloatingOverlayController(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ).apply {
-                topMargin = dp(3)
+                topMargin = dp(2)
             }
         }
         stationTitle = stTitle
@@ -438,38 +449,22 @@ class FloatingOverlayController(
         textCol.addView(stTitle)
         textCol.addView(trTitle)
 
-        infoRow.addView(art)
-        infoRow.addView(textCol)
-
-        // Driver-Safe Transport Controls Row
-        val controlsRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            )
-        }
-
-        val prevBtn = transportButton(R.drawable.ic_overlay_prev, dp(44), dp(24), 0x18FFFFFF, COLOR_TEXT, "Previous") {
+        val prevBtn = transportButton(R.drawable.ic_overlay_prev, dp(32), dp(17), 0x18FFFFFF, COLOR_TEXT, "Previous") {
             onSkipPrevious()
         }
-        val playBtn = transportButton(R.drawable.ic_overlay_play, dp(52), dp(28), COLOR_ACCENT, Color.WHITE, "Play or Pause") {
+        val playBtn = transportButton(R.drawable.ic_overlay_play, dp(38), dp(21), COLOR_ACCENT, Color.WHITE, "Play or Pause") {
             onTogglePlayPause()
         }
         playPauseBtn = playBtn
-        val nextBtn = transportButton(R.drawable.ic_overlay_next, dp(44), dp(24), 0x18FFFFFF, COLOR_TEXT, "Next") {
+        val nextBtn = transportButton(R.drawable.ic_overlay_next, dp(32), dp(17), 0x18FFFFFF, COLOR_TEXT, "Next") {
             onSkipNext()
         }
-        val starBtn = transportButton(R.drawable.ic_overlay_star_outline, dp(40), dp(20), 0x14FFFFFF, COLOR_MUTED, "Favorite") {
-            latestState.station?.let(onToggleFavorite)
-        }
-        favBtn = starBtn
 
-        controlsRow.addView(prevBtn, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(14) })
-        controlsRow.addView(playBtn, LinearLayout.LayoutParams(dp(52), dp(52)).apply { marginEnd = dp(14) })
-        controlsRow.addView(nextBtn, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(14) })
-        controlsRow.addView(starBtn, LinearLayout.LayoutParams(dp(40), dp(40)))
+        playerRow.addView(art)
+        playerRow.addView(textCol)
+        playerRow.addView(prevBtn, LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginEnd = dp(5) })
+        playerRow.addView(playBtn, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(5) })
+        playerRow.addView(nextBtn, LinearLayout.LayoutParams(dp(32), dp(32)))
 
         // Expandable 1-Tap Station Picker Drawer
         val drawer = LinearLayout(context).apply {
@@ -479,12 +474,12 @@ class FloatingOverlayController(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ).apply {
-                topMargin = dp(10)
+                topMargin = dp(8)
             }
         }
         val divider = View(context).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
-                bottomMargin = dp(8)
+                bottomMargin = dp(7)
             }
             setBackgroundColor(COLOR_BORDER)
         }
@@ -500,7 +495,7 @@ class FloatingOverlayController(
         drawerTabsRow = tabsRow
 
         val scroll = ScrollView(context).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(200))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(190))
             isVerticalScrollBarEnabled = true
         }
         val listBox = LinearLayout(context).apply {
@@ -519,8 +514,7 @@ class FloatingOverlayController(
         drawerContainer = drawer
 
         root.addView(header)
-        root.addView(infoRow)
-        root.addView(controlsRow)
+        root.addView(playerRow)
         root.addView(drawer)
         return root
     }
@@ -663,11 +657,11 @@ class FloatingOverlayController(
             contentDescription = description
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             imageTintList = ColorStateList.valueOf(COLOR_TEXT)
-            background = roundedRect(0x14FFFFFF, 0x00000000, 0, dp(8).toFloat())
-            val p = dp(5)
+            background = roundedRect(0x14FFFFFF, 0x00000000, 0, dp(7).toFloat())
+            val p = dp(4)
             setPadding(p, p, p, p)
-            layoutParams = LinearLayout.LayoutParams(dp(28), dp(28)).apply {
-                marginStart = dp(4)
+            layoutParams = LinearLayout.LayoutParams(dp(24), dp(24)).apply {
+                marginStart = dp(3)
             }
             setOnClickListener { onClick() }
         }
