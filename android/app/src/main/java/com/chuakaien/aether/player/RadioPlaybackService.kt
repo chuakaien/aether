@@ -26,7 +26,9 @@ import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import com.chuakaien.aether.MainActivity
+import com.chuakaien.aether.data.ArtworkResolver
 import com.chuakaien.aether.data.NowPlayingCleaner
+import com.chuakaien.aether.data.ResolvedArtwork
 import com.chuakaien.aether.data.Station
 import com.chuakaien.aether.data.StationRepository
 import com.chuakaien.aether.data.StationScope
@@ -48,13 +50,16 @@ import java.util.concurrent.TimeUnit
 class RadioPlaybackService : MediaLibraryService() {
 
     private lateinit var repository: StationRepository
+    private lateinit var artworkResolver: ArtworkResolver
     private lateinit var exoPlayer: ExoPlayer
     private lateinit var carPlayer: CarRadioPlayer
     private var mediaLibrarySession: MediaLibrarySession? = null
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var reconnectJob: Job? = null
+    private var artworkJob: Job? = null
     private var reconnectAttempts = 0
+    private var lastArtworkTrack: String? = null
 
     // Station cache keyed by mediaId so ephemeral Discover stations resolve cleanly too
     private val stationCache = LinkedHashMap<String, Station>()
@@ -62,6 +67,7 @@ class RadioPlaybackService : MediaLibraryService() {
     override fun onCreate() {
         super.onCreate()
         repository = StationRepository.getInstance(this)
+        artworkResolver = ArtworkResolver(repository.httpClient)
         refreshStationCache()
 
         val okHttp = OkHttpClient.Builder()
@@ -129,6 +135,7 @@ class RadioPlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         reconnectJob?.cancel()
+        artworkJob?.cancel()
         serviceScope.cancel()
         mediaLibrarySession?.run {
             player.release()
@@ -177,8 +184,10 @@ class RadioPlaybackService : MediaLibraryService() {
     private val playerListener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             cancelReconnect()
+            artworkJob?.cancel()
+            lastArtworkTrack = null
             val station = mediaItem?.let { stationFromMediaItem(it) }
-            carPlayer.updateStationContext(station, null)
+            carPlayer.updateStationContext(station, null, null)
             if (station != null) {
                 repository.recordLastPlayed(station.id)
             }
@@ -186,6 +195,8 @@ class RadioPlaybackService : MediaLibraryService() {
                 it.copy(
                     station = station,
                     nowPlaying = null,
+                    artworkUrl = null,
+                    artworkBitmap = null,
                     errorMessage = null,
                     reconnectAttempt = 0,
                     queueSize = exoPlayer.mediaItemCount,
@@ -301,8 +312,37 @@ class RadioPlaybackService : MediaLibraryService() {
         } else {
             cleaned
         }
-        carPlayer.updateStationContext(station, filtered)
-        PlaybackBus.update { it.copy(nowPlaying = filtered) }
+        val trackChanged = filtered != lastArtworkTrack
+        if (trackChanged) {
+            artworkJob?.cancel()
+            lastArtworkTrack = filtered
+            carPlayer.updateStationContext(station, filtered, null)
+            PlaybackBus.update {
+                it.copy(
+                    nowPlaying = filtered,
+                    artworkUrl = null,
+                    artworkBitmap = null,
+                )
+            }
+            if (!filtered.isNullOrBlank()) {
+                val targetStationId = station.id
+                artworkJob = serviceScope.launch {
+                    val art = artworkResolver.resolve(filtered)
+                    val curStation = currentStationFromPlayer()
+                    if (curStation?.id == targetStationId && lastArtworkTrack == filtered && art != null) {
+                        carPlayer.updateStationContext(curStation, filtered, art)
+                        PlaybackBus.update {
+                            it.copy(
+                                artworkUrl = art.url,
+                                artworkBitmap = art.bitmap,
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            PlaybackBus.update { it.copy(nowPlaying = filtered) }
+        }
     }
 
     private fun deriveStatus(): PlaybackStatus {
@@ -355,13 +395,15 @@ class RadioPlaybackService : MediaLibraryService() {
     private class CarRadioPlayer(player: ExoPlayer) : ForwardingPlayer(player) {
         private var currentStation: Station? = null
         private var liveTrackTitle: String? = null
+        private var liveArtwork: ResolvedArtwork? = null
         private val externalListeners = CopyOnWriteArraySet<Player.Listener>()
 
         private val listenerWrappers = LinkedHashMap<Player.Listener, Player.Listener>()
 
-        fun updateStationContext(station: Station?, trackTitle: String?) {
+        fun updateStationContext(station: Station?, trackTitle: String?, artwork: ResolvedArtwork?) {
             currentStation = station
             liveTrackTitle = trackTitle
+            liveArtwork = artwork
             val meta = buildLiveMediaMetadata()
             for (listener in externalListeners) {
                 listener.onMediaMetadataChanged(meta)
@@ -371,14 +413,19 @@ class RadioPlaybackService : MediaLibraryService() {
         private fun buildLiveMediaMetadata(): MediaMetadata {
             val st = currentStation ?: return super.getMediaMetadata()
             val track = liveTrackTitle
-            return MediaMetadata.Builder()
+            val art = liveArtwork
+            val builder = MediaMetadata.Builder()
                 .setTitle(track ?: st.name)
                 .setArtist(if (track != null) st.name else "${st.location} • ${st.genre}")
                 .setSubtitle(st.location)
                 .setAlbumTitle("Aether")
                 .setDisplayTitle(track ?: st.name)
                 .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)
-                .build()
+            if (art != null) {
+                builder.setArtworkUri(Uri.parse(art.url))
+                builder.setArtworkData(art.bytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+            }
+            return builder.build()
         }
 
         override fun getMediaMetadata(): MediaMetadata = buildLiveMediaMetadata()

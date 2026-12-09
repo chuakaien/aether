@@ -110,6 +110,33 @@ function renderNowPlaying() {
   const statusBadge = el("nowStatus");
   const tagsEl = el("nowTags");
   const trackEl = el("nowTrack");
+  const artBox = el("nowArtBox");
+  const artImg = el("nowArtImg");
+
+  const nextArt = p.artwork_url || "";
+  if (artBox && artImg) {
+    if (nextArt) {
+      if (artImg.dataset.src !== nextArt) {
+        artImg.dataset.src = nextArt;
+        artImg.onload = () => {
+          if (artImg.dataset.src === nextArt) {
+            artImg.style.display = "block";
+            artBox.classList.add("has-art");
+          }
+        };
+        artImg.onerror = () => {
+          artImg.style.display = "none";
+          artBox.classList.remove("has-art");
+        };
+        artImg.src = nextArt;
+      }
+    } else {
+      artImg.dataset.src = "";
+      artImg.removeAttribute("src");
+      artImg.style.display = "none";
+      artBox.classList.remove("has-art");
+    }
+  }
 
   if (!p.station) {
     el("nowStation").textContent = "Pick a station to tune in";

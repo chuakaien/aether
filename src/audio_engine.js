@@ -328,10 +328,14 @@
     if (!("mediaSession" in navigator) || !player) return;
     const st = player.station;
     if (st) {
+      const artwork = player.artwork_url
+        ? [{ src: player.artwork_url, sizes: "600x600", type: "image/jpeg" }]
+        : [];
       navigator.mediaSession.metadata = new MediaMetadata({
         title: player.now_playing || st.name,
         artist: player.now_playing ? st.name : st.location,
         album: "Aether",
+        artwork,
       });
     }
     navigator.mediaSession.playbackState =

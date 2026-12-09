@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Bitmap
 import android.media.AudioManager
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -12,6 +13,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -88,6 +90,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
@@ -489,7 +493,11 @@ private fun CarNowPlayingDock(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        EqualizerBadge(status = playback.status, size = 56.dp)
+                        EqualizerBadge(
+                            status = playback.status,
+                            size = 64.dp,
+                            artwork = playback.artworkBitmap,
+                        )
                         Column(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -774,7 +782,11 @@ private fun PortraitNowPlayingBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                EqualizerBadge(status = playback.status, size = 44.dp)
+                EqualizerBadge(
+                    status = playback.status,
+                    size = 46.dp,
+                    artwork = playback.artworkBitmap,
+                )
                 Column(modifier = Modifier.weight(1f)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -1290,7 +1302,24 @@ private fun StatusPill(status: PlaybackStatus, reconnectAttempt: Int) {
 }
 
 @Composable
-private fun EqualizerBadge(status: PlaybackStatus, size: Dp) {
+private fun EqualizerBadge(status: PlaybackStatus, size: Dp, artwork: Bitmap? = null) {
+    if (artwork != null) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = AetherColors.Card,
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+            modifier = Modifier.size(size),
+        ) {
+            Image(
+                bitmap = artwork.asImageBitmap(),
+                contentDescription = "Album artwork",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        return
+    }
+
     val playing = status == PlaybackStatus.PLAYING
     val transition = rememberInfiniteTransition(label = "eq")
     val bar1 by transition.animateFloat(

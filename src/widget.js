@@ -31,6 +31,33 @@ function render(p) {
   const tagsEl = document.getElementById("wTags");
   const trackEl = document.getElementById("wTrack");
   const speedEl = document.getElementById("wSpeed");
+  const artEl = document.getElementById("wArt");
+  const pulseEl = document.getElementById("wPulse");
+
+  const nextArt = p.artwork_url || "";
+  if (artEl) {
+    if (nextArt) {
+      if (artEl.dataset.src !== nextArt) {
+        artEl.dataset.src = nextArt;
+        artEl.onload = () => {
+          if (artEl.dataset.src === nextArt) {
+            artEl.style.display = "block";
+            if (pulseEl) pulseEl.style.display = "none";
+          }
+        };
+        artEl.onerror = () => {
+          artEl.style.display = "none";
+          if (pulseEl) pulseEl.style.display = "";
+        };
+        artEl.src = nextArt;
+      }
+    } else {
+      artEl.dataset.src = "";
+      artEl.removeAttribute("src");
+      artEl.style.display = "none";
+      if (pulseEl) pulseEl.style.display = "";
+    }
+  }
 
   const tel = window.AetherQuality.formatTelemetry(p, true);
   if (tel && p.station) {

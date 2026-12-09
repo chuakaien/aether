@@ -1,5 +1,6 @@
 package com.chuakaien.aether.player
 
+import android.graphics.Bitmap
 import com.chuakaien.aether.data.Station
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +19,8 @@ data class PlaybackUiState(
     val station: Station? = null,
     val status: PlaybackStatus = PlaybackStatus.IDLE,
     val nowPlaying: String? = null,
+    val artworkUrl: String? = null,
+    val artworkBitmap: Bitmap? = null,
     val errorMessage: String? = null,
     val reconnectAttempt: Int = 0,
     val queueSize: Int = 0,

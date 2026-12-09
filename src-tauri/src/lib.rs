@@ -1,7 +1,9 @@
+mod artwork;
 mod icy_watcher;
 mod stations;
 mod stream_proxy;
 
+use artwork::{fetch_artwork_url, ArtworkCache};
 use icy_watcher::{clean_now_playing, run_icy_watcher, WatcherControl};
 use serde::Serialize;
 use std::sync::{Arc, Mutex};
@@ -23,6 +25,7 @@ pub struct PlayerSnapshot {
     pub status: String, // "stopped" | "buffering" | "playing" | "paused"
     pub station: Option<Station>,
     pub now_playing: Option<String>,
+    pub artwork_url: Option<String>,
     pub error: Option<String>,
     pub volume: i32,
     pub muted: bool,
@@ -73,6 +76,7 @@ struct InnerState {
     current_station: Option<Station>,
     status: String,
     now_playing: Option<String>,
+    artwork_url: Option<String>,
     error: Option<String>,
     stream_kbs: Option<f32>,
     stream_kbps: Option<u32>,
@@ -85,6 +89,7 @@ pub struct AppState {
     inner: Mutex<InnerState>,
     proxy: StreamProxy,
     watcher: Arc<AsyncMutex<WatcherControl>>,
+    artwork_cache: Arc<ArtworkCache>,
 }
 
 impl AppState {
@@ -94,6 +99,7 @@ impl AppState {
             status: guard.status.clone(),
             station: guard.current_station.clone(),
             now_playing: guard.now_playing.clone(),
+            artwork_url: guard.artwork_url.clone(),
             error: guard.error.clone(),
             volume: guard.settings.volume,
             muted: guard.settings.muted,
@@ -126,6 +132,32 @@ fn emit_player_state(app: &AppHandle, state: &AppState) {
     }
 }
 
+fn spawn_artwork_lookup(app: AppHandle, session_id: u64, track: String) {
+    tauri::async_runtime::spawn(async move {
+        let cache = {
+            let st = app.state::<AppState>();
+            st.artwork_cache.clone()
+        };
+        let url = fetch_artwork_url(&track, &cache).await;
+        let st = app.state::<AppState>();
+        let changed = {
+            let mut guard = st.inner.lock().unwrap();
+            if guard.session_id == session_id
+                && guard.now_playing.as_deref() == Some(track.as_str())
+                && guard.artwork_url != url
+            {
+                guard.artwork_url = url;
+                true
+            } else {
+                false
+            }
+        };
+        if changed {
+            emit_player_state(&app, &st);
+        }
+    });
+}
+
 async fn start_station_playback(
     app: &AppHandle,
     state: &AppState,
@@ -139,6 +171,7 @@ async fn start_station_playback(
         guard.current_station = Some(station.clone());
         guard.status = "buffering".to_string();
         guard.now_playing = None;
+        guard.artwork_url = None;
         guard.error = None;
         guard.stream_kbs = None;
         guard.stream_kbps = None;
@@ -174,7 +207,8 @@ async fn start_station_playback(
             let changed = {
                 let mut guard = st.inner.lock().unwrap();
                 if guard.session_id == sid && guard.now_playing != track {
-                    guard.now_playing = track;
+                    guard.now_playing = track.clone();
+                    guard.artwork_url = None;
                     true
                 } else {
                     false
@@ -182,6 +216,9 @@ async fn start_station_playback(
             };
             if changed {
                 emit_player_state(&app_clone, &st);
+                if let Some(t) = track {
+                    spawn_artwork_lookup(app_clone.clone(), sid, t);
+                }
             }
         })
         .await;
@@ -413,6 +450,7 @@ async fn stop_playback(app: AppHandle, state: State<'_, AppState>) -> Result<Pla
         let mut guard = state.inner.lock().unwrap();
         guard.status = "stopped".to_string();
         guard.now_playing = None;
+        guard.artwork_url = None;
         guard.error = None;
         guard.stream_kbs = None;
         guard.stream_kbps = None;
@@ -534,7 +572,8 @@ fn report_now_playing(
     let changed = {
         let mut guard = state.inner.lock().unwrap();
         if guard.session_id == session_id && cleaned.is_some() && guard.now_playing != cleaned {
-            guard.now_playing = cleaned;
+            guard.now_playing = cleaned.clone();
+            guard.artwork_url = None;
             true
         } else {
             false
@@ -542,6 +581,9 @@ fn report_now_playing(
     };
     if changed {
         emit_player_state(&app, &state);
+        if let Some(track) = cleaned {
+            spawn_artwork_lookup(app, session_id, track);
+        }
     }
 }
 
@@ -769,6 +811,7 @@ pub fn run() {
                     current_station: None,
                     status: "stopped".to_string(),
                     now_playing: None,
+                    artwork_url: None,
                     error: None,
                     stream_kbs: None,
                     stream_kbps: None,
@@ -778,6 +821,7 @@ pub fn run() {
                 }),
                 proxy,
                 watcher: Arc::new(AsyncMutex::new(WatcherControl::default())),
+                artwork_cache: Arc::new(ArtworkCache::default()),
             };
 
             app.manage(state);
