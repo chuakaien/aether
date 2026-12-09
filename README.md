@@ -23,7 +23,7 @@
 **Aether** brings a refined, distraction-free dark listening experience to both your desktop and your car dashboard—powered by a single, live-verified **108-station** global catalog ([`stations.json`](stations.json)) plus on-demand access to **45,000+ stations** via [Radio Browser](https://www.radio-browser.info/).
 
 - **Android (`android/`):** Native **Kotlin + Jetpack Compose + Media3 ExoPlayer** app with adaptive layouts for phones, car head units, and Android Auto. Zero external dependencies required.
-- **Desktop (`src/` + `src-tauri/`):** Fast, minimal **Rust + Tauri v2 + libVLC** desktop app for Windows *(macOS planned)* with a floating always-on-top mini widget and system tray quick-tune menu.
+- **Desktop (`src/` + `src-tauri/`):** Fast, minimal **Rust + Tauri v2** desktop app for Windows *(macOS planned)* with built-in WebView2 + `hls.js` playback, a floating always-on-top mini widget, and a system tray quick-tune menu. Zero external dependencies required.
 
 ---
 
@@ -34,7 +34,7 @@ Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/a
 | Platform | Package | Requirements & Quick Install |
 | --- | --- | --- |
 | **Android** | `Aether-v0.4.0-android.apk` | **Android 8.0+ (API 26+)**. Download the `.apk`, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md) for head unit & Android Auto setup. |
-| **Windows** *(Portable x64)* | `Aether-v0.4.0-windows-x64-portable.zip` | Install [**VLC Media Player**](https://www.videolan.org/vlc/), extract the `.zip`, and run **`Aether.exe`** *(keep `WebView2Loader.dll` beside it if included)*. |
+| **Windows** *(Standalone x64)* | `Aether-v0.4.0-windows-x64.exe` | **Windows 10/11 (64-bit)**. Single standalone executable—no installer, DLLs, or VLC required. Just download and run. |
 
 ---
 
@@ -44,9 +44,9 @@ Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/a
 | --- | --- | --- |
 | **Curated Catalog** | 108 live-verified stations auto-synced from `stations.json` + **Top 40** tab (22 global CHR stations) | Identical 108-station catalog + **Top 40** tab + quality-tier sorting (`HD` / `High` / `Std` / `Low`) |
 | **Global Discovery** | Search **45,000+ stations** via Radio Browser with country filters & one-tap save | Search **45,000+ stations** via Radio Browser with country filters & one-tap save |
-| **Audio Engine** | **Media3 ExoPlayer** + HLS + OkHttp *(fully self-contained)* | **`libVLC`** *(HLS, AAC/AAC+, MP3, Icecast/ICY)* with live `KB/s` & `kbps` telemetry |
+| **Audio Engine** | **Media3 ExoPlayer** + HLS + OkHttp *(fully self-contained)* | Built-in **WebView2 Audio + `hls.js`** + Rust stream proxy *(fully self-contained)* with live `KB/s` & `kbps` telemetry |
 | **Interface** | Landscape **Car Split Dashboard**, adaptive portrait phone UI, **Android Auto** browse tree | High-contrast dark UI, floating always-on-top mini widget, system tray quick-tune |
-| **Clean Metadata** | ICY / ID3 / HLS `Now Playing` parsing with iHeartRadio/Revma promo & ad filtering | ICY & `libVLC` `Now Playing` parsing with identical iHeartRadio/Revma ad filtering |
+| **Clean Metadata** | ICY / ID3 / HLS `Now Playing` parsing with iHeartRadio/Revma promo & ad filtering | ICY & HLS ID3 `Now Playing` parsing with identical iHeartRadio/Revma ad filtering + Windows Media Session keys |
 | **Driving Ergonomics** | Auto-resume on launch, steering-wheel Next/Prev station zapping, Waze/Maps audio ducking, tunnel auto-reconnect, keep-screen-awake toggle | Global tray controls, minimize-to-mini-widget option, single-instance protection |
 | **Custom Stations** | Add custom HTTP/HTTPS/M3U8 streams & favorites *(persisted across APK upgrades)* | Add custom HTTP/HTTPS/M3U8 streams & favorites *(saved in `%APPDATA%\com.chuakaien.aether`)* |
 
@@ -60,7 +60,7 @@ aether/
 ├── android/               # Native Android app (Kotlin, Jetpack Compose, Media3 ExoPlayer)
 │   └── app/               # Auto-syncs ../stations.json into assets on build
 ├── src/                   # Desktop frontend (HTML / CSS / JS, dark theme & floating mini widget)
-├── src-tauri/             # Desktop Rust + Tauri v2 backend (libVLC loader, ICY watcher, tray)
+├── src-tauri/             # Desktop Rust + Tauri v2 backend (stream proxy, ICY watcher, tray)
 └── docs/                  # Station catalog, Android Car/Auto guide, build docs, changelog
 ```
 

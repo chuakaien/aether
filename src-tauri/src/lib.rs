@@ -1,6 +1,6 @@
 mod icy_watcher;
 mod stations;
-mod vlc_player;
+mod stream_proxy;
 
 use icy_watcher::{clean_now_playing, run_icy_watcher, WatcherControl};
 use serde::Serialize;
@@ -16,17 +16,16 @@ use stations::{
     load_all_stations, load_custom_stations, load_favorites, load_settings, save_custom_stations,
     save_favorites, save_settings, search_radio_browser, Station, UserSettings,
 };
-use vlc_player::AudioHandle;
+use stream_proxy::StreamProxy;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PlayerSnapshot {
     pub status: String, // "stopped" | "buffering" | "playing" | "paused"
     pub station: Option<Station>,
     pub now_playing: Option<String>,
+    pub error: Option<String>,
     pub volume: i32,
     pub muted: bool,
-    pub vlc_available: bool,
-    pub vlc_path: Option<String>,
     pub stream_kbs: Option<f32>,
     pub stream_kbps: Option<u32>,
     pub read_bytes: u64,
@@ -40,6 +39,33 @@ pub struct BootstrapPayload {
     pub player: PlayerSnapshot,
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "cmd", rename_all = "snake_case")]
+enum AudioCommand {
+    Play {
+        session_id: u64,
+        proxy_url: String,
+        is_hls: bool,
+        volume: i32,
+        muted: bool,
+    },
+    Pause {
+        session_id: u64,
+    },
+    Resume {
+        session_id: u64,
+        proxy_url: String,
+        is_hls: bool,
+        volume: i32,
+        muted: bool,
+    },
+    Stop,
+    Volume {
+        volume: i32,
+        muted: bool,
+    },
+}
+
 struct InnerState {
     stations: Vec<Station>,
     favorites: Vec<String>,
@@ -47,6 +73,7 @@ struct InnerState {
     current_station: Option<Station>,
     status: String,
     now_playing: Option<String>,
+    error: Option<String>,
     stream_kbs: Option<f32>,
     stream_kbps: Option<u32>,
     read_bytes: u64,
@@ -56,7 +83,7 @@ struct InnerState {
 
 pub struct AppState {
     inner: Mutex<InnerState>,
-    audio: AudioHandle,
+    proxy: StreamProxy,
     watcher: Arc<AsyncMutex<WatcherControl>>,
 }
 
@@ -67,15 +94,23 @@ impl AppState {
             status: guard.status.clone(),
             station: guard.current_station.clone(),
             now_playing: guard.now_playing.clone(),
+            error: guard.error.clone(),
             volume: guard.settings.volume,
             muted: guard.settings.muted,
-            vlc_available: self.audio.available,
-            vlc_path: self.audio.engine_path.clone(),
             stream_kbs: guard.stream_kbs,
             stream_kbps: guard.stream_kbps,
             read_bytes: guard.read_bytes,
         }
     }
+}
+
+fn is_hls_url(url: &str) -> bool {
+    let lower = url.to_ascii_lowercase();
+    lower.contains(".m3u8") || lower.contains("/hls/")
+}
+
+fn emit_audio_cmd(app: &AppHandle, cmd: AudioCommand) {
+    let _ = app.emit_to("main", "audio-cmd", &cmd);
 }
 
 fn emit_player_state(app: &AppHandle, state: &AppState) {
@@ -96,13 +131,6 @@ async fn start_station_playback(
     state: &AppState,
     station: Station,
 ) -> Result<PlayerSnapshot, String> {
-    if !state.audio.available {
-        return Err(
-            "VLC Media Player (libvlc) was not found. Please install VLC Media Player."
-                .to_string(),
-        );
-    }
-
     let (volume, muted, session_id) = {
         let mut w = state.watcher.lock().await;
         let sid = w.cancel();
@@ -111,6 +139,7 @@ async fn start_station_playback(
         guard.current_station = Some(station.clone());
         guard.status = "buffering".to_string();
         guard.now_playing = None;
+        guard.error = None;
         guard.stream_kbs = None;
         guard.stream_kbps = None;
         guard.read_bytes = 0;
@@ -120,7 +149,20 @@ async fn start_station_playback(
         (guard.settings.volume, guard.settings.muted, sid)
     };
 
-    state.audio.play(&station.url, volume, muted);
+    state.proxy.telemetry.reset_session(session_id);
+    let proxy_url = state.proxy.build_url(session_id, &station.url);
+    let is_hls = is_hls_url(&station.url);
+
+    emit_audio_cmd(
+        app,
+        AudioCommand::Play {
+            session_id,
+            proxy_url,
+            is_hls,
+            volume,
+            muted,
+        },
+    );
 
     let app_clone = app.clone();
     let watcher_ctrl = state.watcher.clone();
@@ -235,33 +277,56 @@ async fn toggle_play_pause(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<PlayerSnapshot, String> {
-    let (status, station, last_id) = {
+    let (status, station, last_id, sid, volume, muted) = {
         let guard = state.inner.lock().unwrap();
         (
             guard.status.clone(),
             guard.current_station.clone(),
             guard.settings.last_station_id.clone(),
+            guard.session_id,
+            guard.settings.volume,
+            guard.settings.muted,
         )
     };
 
     match status.as_str() {
         "playing" | "buffering" => {
-            state.audio.set_pause(true);
+            emit_audio_cmd(&app, AudioCommand::Pause { session_id: sid });
             {
                 let mut guard = state.inner.lock().unwrap();
                 guard.status = "paused".to_string();
+                guard.stream_kbs = None;
             }
             emit_player_state(&app, &state);
             Ok(state.snapshot())
         }
         "paused" => {
-            state.audio.set_pause(false);
-            {
-                let mut guard = state.inner.lock().unwrap();
-                guard.status = "playing".to_string();
+            if let Some(st) = station {
+                let next_sid = {
+                    let mut guard = state.inner.lock().unwrap();
+                    guard.session_id += 1;
+                    guard.status = "buffering".to_string();
+                    guard.error = None;
+                    guard.stream_kbs = None;
+                    guard.session_id
+                };
+                state.proxy.telemetry.reset_session(next_sid);
+                let proxy_url = state.proxy.build_url(next_sid, &st.url);
+                emit_audio_cmd(
+                    &app,
+                    AudioCommand::Resume {
+                        session_id: next_sid,
+                        proxy_url,
+                        is_hls: is_hls_url(&st.url),
+                        volume,
+                        muted,
+                    },
+                );
+                emit_player_state(&app, &state);
+                Ok(state.snapshot())
+            } else {
+                Ok(state.snapshot())
             }
-            emit_player_state(&app, &state);
-            Ok(state.snapshot())
         }
         _ => {
             if let Some(st) = station {
@@ -293,19 +358,21 @@ async fn toggle_play_pause(
 
 #[tauri::command]
 async fn stop_playback(app: AppHandle, state: State<'_, AppState>) -> Result<PlayerSnapshot, String> {
-    {
+    let next_sid = {
         let mut w = state.watcher.lock().await;
-        w.cancel();
-    }
-    state.audio.stop();
+        w.cancel()
+    };
+    state.proxy.telemetry.stop_session(next_sid);
+    emit_audio_cmd(&app, AudioCommand::Stop);
     {
         let mut guard = state.inner.lock().unwrap();
         guard.status = "stopped".to_string();
         guard.now_playing = None;
+        guard.error = None;
         guard.stream_kbs = None;
         guard.stream_kbps = None;
         guard.read_bytes = 0;
-        guard.session_id += 1;
+        guard.session_id = next_sid;
     }
     emit_player_state(&app, &state);
     Ok(state.snapshot())
@@ -337,30 +404,100 @@ async fn step_station(
 #[tauri::command]
 fn set_volume(app: AppHandle, state: State<'_, AppState>, volume: i32) -> PlayerSnapshot {
     let v = volume.clamp(0, 100);
-    state.audio.set_volume(v);
-    {
+    let muted = {
         let mut guard = state.inner.lock().unwrap();
         guard.settings.volume = v;
         if v > 0 && guard.settings.muted {
             guard.settings.muted = false;
-            state.audio.set_mute(false);
         }
         save_settings(&app, &guard.settings);
-    }
+        guard.settings.muted
+    };
+    emit_audio_cmd(&app, AudioCommand::Volume { volume: v, muted });
     emit_player_state(&app, &state);
     state.snapshot()
 }
 
 #[tauri::command]
 fn set_mute(app: AppHandle, state: State<'_, AppState>, muted: bool) -> PlayerSnapshot {
-    state.audio.set_mute(muted);
-    {
+    let volume = {
         let mut guard = state.inner.lock().unwrap();
         guard.settings.muted = muted;
         save_settings(&app, &guard.settings);
-    }
+        guard.settings.volume
+    };
+    emit_audio_cmd(&app, AudioCommand::Volume { volume, muted });
     emit_player_state(&app, &state);
     state.snapshot()
+}
+
+#[tauri::command]
+fn report_audio_state(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    session_id: u64,
+    status: String,
+    error: Option<String>,
+    bitrate_kbps: Option<u32>,
+) {
+    if let Some(br) = bitrate_kbps {
+        state.proxy.telemetry.set_kbps(session_id, br);
+    }
+    let changed = {
+        let mut guard = state.inner.lock().unwrap();
+        if guard.session_id != session_id {
+            false
+        } else {
+            let mut updated = false;
+            if matches!(status.as_str(), "playing" | "buffering" | "paused" | "stopped")
+                && guard.status != status
+            {
+                guard.status = status.clone();
+                if status == "playing" {
+                    guard.error = None;
+                } else if status == "stopped" {
+                    guard.stream_kbs = None;
+                }
+                updated = true;
+            }
+            if error.is_some() && guard.error != error {
+                guard.error = error;
+                updated = true;
+            }
+            if let Some(br) = bitrate_kbps {
+                if br > 0 && guard.stream_kbps != Some(br) {
+                    guard.stream_kbps = Some(br);
+                    updated = true;
+                }
+            }
+            updated
+        }
+    };
+    if changed {
+        emit_player_state(&app, &state);
+    }
+}
+
+#[tauri::command]
+fn report_now_playing(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    session_id: u64,
+    raw_title: String,
+) {
+    let cleaned = clean_now_playing(&raw_title);
+    let changed = {
+        let mut guard = state.inner.lock().unwrap();
+        if guard.session_id == session_id && cleaned.is_some() && guard.now_playing != cleaned {
+            guard.now_playing = cleaned;
+            true
+        } else {
+            false
+        }
+    };
+    if changed {
+        emit_player_state(&app, &state);
+    }
 }
 
 #[tauri::command]
@@ -524,8 +661,7 @@ fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
                     });
                 }
                 "quit" => {
-                    let st = app.state::<AppState>();
-                    st.audio.stop();
+                    emit_audio_cmd(app, AudioCommand::Stop);
                     app.exit(0);
                 }
                 other if other.starts_with("quick:") => {
@@ -577,7 +713,8 @@ pub fn run() {
             let all_stations = load_all_stations(handle);
             let favorites = load_favorites(handle);
             let settings = load_settings(handle);
-            let audio = AudioHandle::start();
+            let proxy = StreamProxy::start()
+                .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
 
             let state = AppState {
                 inner: Mutex::new(InnerState {
@@ -587,20 +724,21 @@ pub fn run() {
                     current_station: None,
                     status: "stopped".to_string(),
                     now_playing: None,
+                    error: None,
                     stream_kbs: None,
                     stream_kbps: None,
                     read_bytes: 0,
                     session_id: 0,
                     widget_positioned: false,
                 }),
-                audio,
+                proxy,
                 watcher: Arc::new(AsyncMutex::new(WatcherControl::default())),
             };
 
             app.manage(state);
             setup_tray(handle, &all_stations)?;
 
-            // Poll libVLC playback state, live transmission telemetry, and fallback metadata
+            // Poll local proxy throughput for live KB/s and bitrate telemetry
             let poll_app = handle.clone();
             tauri::async_runtime::spawn(async move {
                 let mut interval = tokio::time::interval(std::time::Duration::from_millis(1500));
@@ -618,55 +756,39 @@ pub fn run() {
                         prev_sid = cur_sid;
                         continue;
                     }
-                    let snap = st.audio.query();
-                    let delta_kbs = if cur_sid == prev_sid && snap.read_bytes >= prev_bytes {
-                        let diff = snap.read_bytes - prev_bytes;
+
+                    let (read_bytes, proxy_kbps) = st.proxy.telemetry.snapshot(cur_sid);
+                    let delta_kbs = if cur_sid == prev_sid && read_bytes >= prev_bytes {
+                        let diff = read_bytes - prev_bytes;
                         if diff > 0 {
-                            Some((diff as f32 / 1.5) / 1000.0)
+                            Some((((diff as f32 / 1.5) / 1000.0) * 10.0).round() / 10.0)
                         } else {
                             None
                         }
                     } else {
                         None
                     };
-                    prev_bytes = snap.read_bytes;
+                    prev_bytes = read_bytes;
                     prev_sid = cur_sid;
 
-                    let measured_kbs = snap.input_kbs.or(delta_kbs).map(|v| (v * 10.0).round() / 10.0);
                     let changed = {
                         let mut guard = st.inner.lock().unwrap();
                         if guard.session_id != cur_sid {
                             false
                         } else {
-                            let mut updated = false;
-                            // libvlc_state_t: 3 = Playing, 6 = Ended, 7 = Error
-                            if snap.state == 3 && guard.status != "playing" {
-                                guard.status = "playing".to_string();
-                                updated = true;
-                            } else if (snap.state == 6 || snap.state == 7) && guard.status != "stopped" {
-                                guard.status = "stopped".to_string();
-                                guard.stream_kbs = None;
-                                guard.stream_kbps = None;
-                                updated = true;
+                            let next_kbps = proxy_kbps.or(guard.stream_kbps);
+                            let next_kbs = delta_kbs.or(guard.stream_kbs);
+                            if guard.stream_kbs != next_kbs
+                                || guard.stream_kbps != next_kbps
+                                || guard.read_bytes != read_bytes
+                            {
+                                guard.stream_kbs = next_kbs;
+                                guard.stream_kbps = next_kbps;
+                                guard.read_bytes = read_bytes;
+                                true
+                            } else {
+                                false
                             }
-                            if guard.now_playing.is_none() {
-                                if let Some(np) = snap.now_playing.as_deref().and_then(clean_now_playing) {
-                                    guard.now_playing = Some(np);
-                                    updated = true;
-                                }
-                            }
-                            if guard.status == "playing" || guard.status == "buffering" {
-                                if guard.stream_kbs != measured_kbs
-                                    || guard.stream_kbps != snap.stream_kbps
-                                    || guard.read_bytes != snap.read_bytes
-                                {
-                                    guard.stream_kbs = measured_kbs;
-                                    guard.stream_kbps = snap.stream_kbps;
-                                    guard.read_bytes = snap.read_bytes;
-                                    updated = true;
-                                }
-                            }
-                            updated
                         }
                     };
                     if changed {
@@ -709,7 +831,7 @@ pub fn run() {
                                 show_widget_internal(app, &st);
                             }
                         } else {
-                            st.audio.stop();
+                            emit_audio_cmd(app, AudioCommand::Stop);
                             app.exit(0);
                         }
                     }
@@ -731,6 +853,8 @@ pub fn run() {
             step_station,
             set_volume,
             set_mute,
+            report_audio_state,
+            report_now_playing,
             toggle_favorite,
             add_custom_station,
             remove_custom_station,

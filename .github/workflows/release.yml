@@ -69,7 +69,7 @@ jobs:
           path: dist/*.apk
 
   build-windows:
-    name: Build Windows Portable x64
+    name: Build Windows Standalone x64
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -105,25 +105,18 @@ jobs:
       - name: Build portable Windows binary
         run: npx tauri build --no-bundle
 
-      - name: Package Windows Portable ZIP
+      - name: Stage standalone Windows executable
         shell: pwsh
         run: |
           $tag = "${{ steps.meta.outputs.tag }}"
-          $stage = "dist\stage"
-          New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item "src-tauri\target\release\aether.exe" "$stage\Aether.exe"
-          if (Test-Path "src-tauri\target\release\WebView2Loader.dll") {
-            Copy-Item "src-tauri\target\release\WebView2Loader.dll" "$stage\WebView2Loader.dll"
-          }
-          Copy-Item "README.md" "$stage\README.md"
-          Copy-Item "LICENSE" "$stage\LICENSE"
-          Compress-Archive -Path "$stage\*" -DestinationPath "dist\Aether-$tag-windows-x64-portable.zip" -Force
+          New-Item -ItemType Directory -Force -Path "dist" | Out-Null
+          Copy-Item "src-tauri\target\release\aether.exe" "dist\Aether-$tag-windows-x64.exe"
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
         with:
           name: release-windows
-          path: dist/*.zip
+          path: dist/*.exe
 
   publish-release:
     name: Publish GitHub Release

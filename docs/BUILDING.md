@@ -6,7 +6,7 @@
 | --- | --- |
 | [`stations.json`](../stations.json) | Single source of truth for all 108 curated radio stations (shared by Windows, macOS, and Android) |
 | [`src/`](../src/) | Desktop frontend (vanilla HTML / CSS / JS, high-contrast dark theme, main window & floating mini widget) |
-| [`src-tauri/`](../src-tauri/) | Desktop Rust + Tauri v2 backend (`libVLC` dynamic loader, ICY metadata watcher, Radio Browser client, system tray) |
+| [`src-tauri/`](../src-tauri/) | Desktop Rust + Tauri v2 backend (localhost stream proxy, ICY metadata watcher, Radio Browser client, system tray) |
 | [`android/`](../android/) | Native Android app (Kotlin, Jetpack Compose, Media3 ExoPlayer + HLS + OkHttp, `MediaLibraryService` for Android Auto) |
 | [`docs/`](./) | Project documentation |
 | [`.github/`](../.github/) | GitHub Actions CI/CD workflows and issue/PR templates |
@@ -16,8 +16,7 @@
 ## Building Desktop (Windows / macOS)
 
 ### Prerequisites
-- **VLC Media Player** (`libvlc.dll` on Windows or `libvlc.dylib` on macOS)
-- **Rust** (`rustup` + MSVC Build Tools or MinGW on Windows; Xcode Command Line Tools on macOS)
+- **Rust** (`rustup` + MSVC Build Tools on Windows; Xcode Command Line Tools on macOS)
 - **Node.js** 20+ (for `@tauri-apps/cli`)
 
 ### Commands
@@ -27,12 +26,11 @@ npm run dev      # Run in development mode
 npm run build    # Build native Windows (.exe / .msi) or macOS (.app / .dmg) bundle
 ```
 
-### Portable Windows Build (No Installer)
+### Standalone Windows Build (Single `.exe`)
 ```bash
 npx tauri build --no-bundle
 ```
-- Binary output: `src-tauri/target/release/aether.exe`
-- Note: When using the `x86_64-pc-windows-gnu` toolchain, keep `WebView2Loader.dll` next to `Aether.exe`.
+- Binary output: `src-tauri/target/release/aether.exe` (fully self-contained when built with MSVC—no VLC or external DLLs required).
 
 ### Rust Unit Tests
 ```bash

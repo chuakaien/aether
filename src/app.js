@@ -9,7 +9,7 @@ async function waitForTauri() {
 }
 
 function showUiError(msg) {
-  const alertEl = el("vlcAlert");
+  const alertEl = el("streamAlert");
   if (alertEl) {
     alertEl.style.display = "block";
     alertEl.textContent = msg;
@@ -85,13 +85,16 @@ function renderNowPlaying() {
   if (!p) return;
 
   const deck = el("nowDeck");
-  const alertEl = el("vlcAlert");
-  if (!p.vlc_available) {
+  const alertEl = el("streamAlert");
+  if (p.error) {
     alertEl.style.display = "block";
-    alertEl.textContent =
-      "VLC Media Player (libvlc) was not detected in Program Files. Please install VLC Media Player to enable playback.";
+    alertEl.textContent = p.error;
   } else {
     alertEl.style.display = "none";
+  }
+
+  if (window.AetherAudio) {
+    window.AetherAudio.syncMediaSession(p);
   }
 
   const isPlaying = p.status === "playing" || p.status === "buffering";
@@ -338,6 +341,10 @@ async function init() {
     const tauri = await waitForTauri();
     tauriInvoke = tauri.core.invoke;
     tauriListen = tauri.event.listen;
+
+    if (window.AetherAudio) {
+      await window.AetherAudio.init(invoke, listen);
+    }
 
     const boot = await invoke("get_bootstrap");
     state.stations = Array.isArray(boot?.stations) ? boot.stations : [];

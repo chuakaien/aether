@@ -28,7 +28,7 @@ body:
     id: environment
     attributes:
       label: Device / OS Details
-      placeholder: e.g. Android 13 Head Unit (1280x720) / Windows 11 24H2 + VLC 3.0.21
+      placeholder: e.g. Android 13 Head Unit (1280x720) / Windows 11 24H2
     validations:
       required: false
 

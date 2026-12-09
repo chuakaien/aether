@@ -140,7 +140,7 @@ pub async fn run_icy_watcher<F>(
     F: Fn(u64, Option<String>) + Send + Sync + 'static,
 {
     let Ok(client) = reqwest::Client::builder()
-        .user_agent("VLC/3.0.21 LibVLC/3.0.21")
+        .user_agent(concat!("Aether/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(std::time::Duration::from_secs(8))
         .build()
     else {
