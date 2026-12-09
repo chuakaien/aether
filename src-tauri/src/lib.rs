@@ -86,6 +86,7 @@ struct InnerState {
     read_bytes: u64,
     session_id: u64,
     widget_positioned: bool,
+    widget_save_seq: u64,
 }
 
 pub struct AppState {
@@ -293,26 +294,101 @@ fn apply_dark_titlebar(window: &tauri::WebviewWindow) {
     }
 }
 
+fn rect_visible_in_work_area(
+    x: i32,
+    y: i32,
+    w: i32,
+    h: i32,
+    work_x: i32,
+    work_y: i32,
+    work_w: i32,
+    work_h: i32,
+) -> bool {
+    let min_visible = 48_i32;
+    let overlap_x = (x + w).min(work_x + work_w) - x.max(work_x);
+    let overlap_y = (y + h).min(work_y + work_h) - y.max(work_y);
+    overlap_x >= min_visible && overlap_y >= min_visible
+}
+
+fn default_widget_position(widget: &tauri::WebviewWindow) -> Option<PhysicalPosition<i32>> {
+    let monitor = widget.primary_monitor().ok().flatten()?;
+    let work = monitor.work_area();
+    let w_size = widget
+        .outer_size()
+        .unwrap_or(tauri::PhysicalSize::new(456, 128));
+    let margin = (20.0 * monitor.scale_factor()).round() as i32;
+    let x = work.position.x + work.size.width as i32 - w_size.width as i32 - margin;
+    let y = if cfg!(target_os = "macos") {
+        // macOS: top-right below the menu bar, clear of the bottom Dock
+        work.position.y + margin
+    } else {
+        // Windows / Linux: bottom-right above the taskbar
+        work.position.y + work.size.height as i32 - w_size.height as i32 - margin
+    };
+    Some(PhysicalPosition::new(
+        x.max(work.position.x),
+        y.max(work.position.y),
+    ))
+}
+
+fn is_saved_widget_pos_visible(widget: &tauri::WebviewWindow, x: i32, y: i32) -> bool {
+    let w_size = widget
+        .outer_size()
+        .unwrap_or(tauri::PhysicalSize::new(456, 128));
+    let Ok(monitors) = widget.available_monitors() else {
+        return false;
+    };
+    monitors.iter().any(|m| {
+        let work = m.work_area();
+        rect_visible_in_work_area(
+            x,
+            y,
+            w_size.width as i32,
+            w_size.height as i32,
+            work.position.x,
+            work.position.y,
+            work.size.width as i32,
+            work.size.height as i32,
+        )
+    })
+}
+
 fn show_widget_internal(app: &AppHandle, state: &AppState) {
     if let Some(widget) = app.get_webview_window("widget") {
-        let need_pos = {
+        let (need_pos, saved_pos) = {
             let mut guard = state.inner.lock().unwrap();
+            let saved = guard.settings.widget_x.zip(guard.settings.widget_y);
             if !guard.widget_positioned {
                 guard.widget_positioned = true;
-                true
+                (true, saved)
             } else {
-                false
+                (false, saved)
             }
         };
         if need_pos {
-            if let Ok(Some(monitor)) = widget.primary_monitor() {
-                let work = monitor.work_area();
-                let w_size = widget.outer_size().unwrap_or(tauri::PhysicalSize::new(376, 122));
-                let margin = 20_i32;
-                let x = work.position.x + work.size.width as i32 - w_size.width as i32 - margin;
-                let y = work.position.y + work.size.height as i32 - w_size.height as i32 - margin;
-                let _ = widget.set_position(PhysicalPosition::new(x.max(0), y.max(0)));
+            let target = saved_pos
+                .filter(|&(x, y)| is_saved_widget_pos_visible(&widget, x, y))
+                .map(|(x, y)| PhysicalPosition::new(x, y))
+                .or_else(|| default_widget_position(&widget));
+            if let Some(pos) = target {
+                let _ = widget.set_position(pos);
             }
+        }
+        let _ = widget.show();
+    }
+}
+
+fn reset_widget_position_internal(app: &AppHandle, state: &AppState) {
+    {
+        let mut guard = state.inner.lock().unwrap();
+        guard.settings.widget_x = None;
+        guard.settings.widget_y = None;
+        guard.widget_positioned = true;
+        save_settings(app, &guard.settings);
+    }
+    if let Some(widget) = app.get_webview_window("widget") {
+        if let Some(pos) = default_widget_position(&widget) {
+            let _ = widget.set_position(pos);
         }
         let _ = widget.show();
     }
@@ -702,6 +778,8 @@ fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
     let show_item = MenuItem::with_id(app, "show_main", "Open Aether", true, None::<&str>)?;
     let widget_item =
         MenuItem::with_id(app, "toggle_widget", "Toggle Now Playing Widget", true, None::<&str>)?;
+    let reset_widget_item =
+        MenuItem::with_id(app, "reset_widget_pos", "Reset Widget Position", true, None::<&str>)?;
     let play_pause_item =
         MenuItem::with_id(app, "play_pause", "Play / Pause", true, None::<&str>)?;
     let stop_item = MenuItem::with_id(app, "stop", "Stop", true, None::<&str>)?;
@@ -720,6 +798,7 @@ fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
         &[
             &show_item,
             &widget_item,
+            &reset_widget_item,
             &PredefinedMenuItem::separator(app)?,
             &play_pause_item,
             &stop_item,
@@ -747,6 +826,10 @@ fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
                             show_widget_internal(app, &st);
                         }
                     }
+                }
+                "reset_widget_pos" => {
+                    let st = app.state::<AppState>();
+                    reset_widget_position_internal(app, &st);
                 }
                 "play_pause" => {
                     let app_c = app.clone();
@@ -829,6 +912,7 @@ pub fn run() {
             read_bytes: 0,
             session_id: 0,
             widget_positioned: false,
+            widget_save_seq: 0,
         }),
         proxy,
         watcher: Arc::new(AsyncMutex::new(WatcherControl::default())),
@@ -954,9 +1038,53 @@ pub fn run() {
                     _ => {}
                 }
             } else if label == "widget" {
-                if let WindowEvent::CloseRequested { api, .. } = event {
-                    api.prevent_close();
-                    let _ = window.hide();
+                match event {
+                    WindowEvent::Moved(pos) => {
+                        if pos.x > -10_000
+                            && pos.y > -10_000
+                            && window.is_visible().unwrap_or(false)
+                        {
+                            let app = window.app_handle();
+                            let st = app.state::<AppState>();
+                            let seq_opt = {
+                                let mut guard = st.inner.lock().unwrap();
+                                if guard.widget_positioned
+                                    && (guard.settings.widget_x != Some(pos.x)
+                                        || guard.settings.widget_y != Some(pos.y))
+                                {
+                                    guard.settings.widget_x = Some(pos.x);
+                                    guard.settings.widget_y = Some(pos.y);
+                                    guard.widget_save_seq += 1;
+                                    Some(guard.widget_save_seq)
+                                } else {
+                                    None
+                                }
+                            };
+                            if let Some(seq) = seq_opt {
+                                let app_c = app.clone();
+                                tauri::async_runtime::spawn(async move {
+                                    tokio::time::sleep(std::time::Duration::from_millis(350)).await;
+                                    let st = app_c.state::<AppState>();
+                                    let settings_to_save = {
+                                        let guard = st.inner.lock().unwrap();
+                                        if guard.widget_save_seq == seq {
+                                            Some(guard.settings.clone())
+                                        } else {
+                                            None
+                                        }
+                                    };
+                                    if let Some(s) = settings_to_save {
+                                        save_settings(&app_c, &s);
+                                    }
+                                });
+                            }
+                        }
+                    }
+                    WindowEvent::CloseRequested { api, .. } => {
+                        api.prevent_close();
+                        let _ = window.hide();
+                    }
+                    _ => {}
                 }
             }
         })
@@ -990,4 +1118,31 @@ pub fn run() {
             #[cfg(not(target_os = "macos"))]
             let _ = (app, event);
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::rect_visible_in_work_area;
+    use crate::stations::UserSettings;
+
+    #[test]
+    fn validates_widget_visibility_within_monitor_work_area() {
+        // Primary 1920x1080 work area
+        assert!(rect_visible_in_work_area(1444, 20, 456, 128, 0, 0, 1920, 1080));
+        // Secondary display on the right (x = 1920..3840)
+        assert!(rect_visible_in_work_area(2400, 100, 456, 128, 1920, 0, 1920, 1080));
+        // Unplugged right monitor coordinate should fail visibility against primary only
+        assert!(!rect_visible_in_work_area(2400, 100, 456, 128, 0, 0, 1920, 1080));
+        // Barely peeking (<48px) off-screen should also fail
+        assert!(!rect_visible_in_work_area(1900, 20, 456, 128, 0, 0, 1920, 1080));
+    }
+
+    #[test]
+    fn user_settings_deserializes_without_widget_coords() {
+        let raw = r#"{"volume":75,"muted":false,"widget_on_minimize":true,"last_station_id":"yes-933"}"#;
+        let parsed: UserSettings = serde_json::from_str(raw).unwrap();
+        assert_eq!(parsed.volume, 75);
+        assert_eq!(parsed.widget_x, None);
+        assert_eq!(parsed.widget_y, None);
+    }
 }

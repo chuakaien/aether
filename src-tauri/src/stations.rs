@@ -32,6 +32,10 @@ pub struct UserSettings {
     pub muted: bool,
     pub widget_on_minimize: bool,
     pub last_station_id: Option<String>,
+    #[serde(default)]
+    pub widget_x: Option<i32>,
+    #[serde(default)]
+    pub widget_y: Option<i32>,
 }
 
 impl Default for UserSettings {
@@ -41,6 +45,8 @@ impl Default for UserSettings {
             muted: false,
             widget_on_minimize: true,
             last_station_id: None,
+            widget_x: None,
+            widget_y: None,
         }
     }
 }
