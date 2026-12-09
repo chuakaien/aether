@@ -33,8 +33,8 @@ Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/a
 
 | Platform | Package | Requirements & Quick Install |
 | --- | --- | --- |
-| **Android** | `Aether-v0.5.0-android.apk` | **Android 8.0+ (API 26+)**. Download the `.apk`, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md) for head unit & Android Auto setup. |
-| **Windows** *(Standalone x64)* | `Aether-v0.5.0-windows-x64.exe` | **Windows 10/11 (64-bit)**. Single standalone executable—no installer, DLLs, or VLC required. Just download and run. |
+| **Android** | `Aether-v0.5.1-android.apk` | **Android 8.0+ (API 26+)**. Download the `.apk`, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md) for head unit & Android Auto setup. |
+| **Windows** *(Standalone x64)* | `Aether-v0.5.1-windows-x64.exe` | **Windows 10/11 (64-bit)**. Single standalone executable—no installer, DLLs, or VLC required. Just download and run. |
 
 ---
 
@@ -94,7 +94,7 @@ For full prerequisites, release signing (`keystore.properties` / `AETHER_*` envi
 | [**Station Catalog**](docs/STATIONS.md) | Full regional breakdown of all 108 curated stations, Top 40 slice, and Discover search |
 | [**Android Car & Auto Guide**](docs/ANDROID_CAR.md) | Sideloading on car head units, Android Auto developer setup, steering-wheel controls & car settings |
 | [**Build & Architecture**](docs/BUILDING.md) | Repository layout, toolchain prerequisites, signing, and build commands |
-| [**Changelog**](docs/CHANGELOG.md) | Release history from `v0.5.0` back to `v0.1.0` |
+| [**Changelog**](docs/CHANGELOG.md) | Release history from `v0.5.1` back to `v0.1.0` |
 
 ---
 

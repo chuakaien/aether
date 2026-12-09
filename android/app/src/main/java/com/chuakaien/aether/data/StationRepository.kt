@@ -257,7 +257,7 @@ class StationRepository private constructor(private val appContext: Context) {
     }
 
     companion object {
-        const val USER_AGENT = "Aether/0.5.0 (Android Car)"
+        const val USER_AGENT = "Aether/0.5.1 (Android Car)"
         private const val PREFS_NAME = "aether_prefs"
         private const val KEY_AUTO_RESUME = "auto_resume_on_open"
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
