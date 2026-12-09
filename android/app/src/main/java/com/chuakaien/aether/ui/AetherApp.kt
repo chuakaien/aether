@@ -57,6 +57,7 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -64,6 +65,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -125,6 +128,7 @@ fun AetherApp(
     onRequestOverlayPermission: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var showAddDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
@@ -141,6 +145,7 @@ fun AetherApp(
         if (isCarLandscape) {
             CarDashboardLayout(
                 state = state,
+                updateState = updateState,
                 dockWidth = if (maxWidth >= 1080.dp) 360.dp else 310.dp,
                 onSelectScope = viewModel::selectScope,
                 onSearchChange = viewModel::setSearchQuery,
@@ -156,10 +161,16 @@ fun AetherApp(
                 onOpenAdd = { showAddDialog = true },
                 onOpenSettings = { showSettingsDialog = true },
                 onLaunchFloatingPlayer = onLaunchFloatingPlayer,
+                onInstallUpdate = {
+                    showSettingsDialog = true
+                    viewModel.downloadAndInstallUpdate(context)
+                },
+                onDismissUpdateBanner = viewModel::dismissUpdateBanner,
             )
         } else {
             PhonePortraitLayout(
                 state = state,
+                updateState = updateState,
                 onSelectScope = viewModel::selectScope,
                 onSearchChange = viewModel::setSearchQuery,
                 onDiscoverQueryChange = viewModel::setDiscoverQuery,
@@ -174,6 +185,11 @@ fun AetherApp(
                 onOpenAdd = { showAddDialog = true },
                 onOpenSettings = { showSettingsDialog = true },
                 onLaunchFloatingPlayer = onLaunchFloatingPlayer,
+                onInstallUpdate = {
+                    showSettingsDialog = true
+                    viewModel.downloadAndInstallUpdate(context)
+                },
+                onDismissUpdateBanner = viewModel::dismissUpdateBanner,
             )
         }
     }
@@ -196,6 +212,7 @@ fun AetherApp(
             hasOverlayPermission = Settings.canDrawOverlays(context),
             totalStations = state.totalStations,
             top40Count = state.top40Count,
+            updateState = updateState,
             onToggleAutoResume = viewModel::setAutoResume,
             onToggleKeepScreenOn = viewModel::setKeepScreenOn,
             onToggleAutoOverlay = { enabled ->
@@ -208,6 +225,8 @@ fun AetherApp(
                 showSettingsDialog = false
                 onLaunchFloatingPlayer()
             },
+            onCheckUpdates = { viewModel.checkForUpdates(interactive = true) },
+            onInstallUpdate = { viewModel.downloadAndInstallUpdate(context) },
             onDismiss = { showSettingsDialog = false },
         )
     }
@@ -216,6 +235,7 @@ fun AetherApp(
 @Composable
 private fun CarDashboardLayout(
     state: MainUiState,
+    updateState: UpdateUiState,
     dockWidth: Dp,
     onSelectScope: (StationScope) -> Unit,
     onSearchChange: (String) -> Unit,
@@ -231,6 +251,8 @@ private fun CarDashboardLayout(
     onOpenAdd: () -> Unit,
     onOpenSettings: () -> Unit,
     onLaunchFloatingPlayer: () -> Unit,
+    onInstallUpdate: () -> Unit,
+    onDismissUpdateBanner: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -261,6 +283,15 @@ private fun CarDashboardLayout(
                 .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            if (updateState.info?.hasUpdate == true && !updateState.dismissedBanner) {
+                UpdateAvailableBanner(
+                    version = updateState.info.latestVersion,
+                    downloading = updateState.downloading,
+                    onUpdate = onInstallUpdate,
+                    onDismiss = onDismissUpdateBanner,
+                )
+            }
+
             CategoryTabsBar(
                 selected = state.selectedScope,
                 onSelect = onSelectScope,
@@ -304,6 +335,7 @@ private fun CarDashboardLayout(
 @Composable
 private fun PhonePortraitLayout(
     state: MainUiState,
+    updateState: UpdateUiState,
     onSelectScope: (StationScope) -> Unit,
     onSearchChange: (String) -> Unit,
     onDiscoverQueryChange: (String) -> Unit,
@@ -318,6 +350,8 @@ private fun PhonePortraitLayout(
     onOpenAdd: () -> Unit,
     onOpenSettings: () -> Unit,
     onLaunchFloatingPlayer: () -> Unit,
+    onInstallUpdate: () -> Unit,
+    onDismissUpdateBanner: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         // Header
@@ -352,6 +386,15 @@ private fun PhonePortraitLayout(
                 .padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            if (updateState.info?.hasUpdate == true && !updateState.dismissedBanner) {
+                UpdateAvailableBanner(
+                    version = updateState.info.latestVersion,
+                    downloading = updateState.downloading,
+                    onUpdate = onInstallUpdate,
+                    onDismiss = onDismissUpdateBanner,
+                )
+            }
+
             CategoryTabsBar(
                 selected = state.selectedScope,
                 onSelect = onSelectScope,
@@ -1586,6 +1629,67 @@ private fun EqualizerBadge(
 }
 
 @Composable
+private fun UpdateAvailableBanner(
+    version: String,
+    downloading: Boolean,
+    onUpdate: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = AetherColors.AccentSoft,
+        border = BorderStroke(1.dp, AetherColors.Accent.copy(alpha = 0.55f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                Icons.Rounded.SystemUpdate,
+                contentDescription = null,
+                tint = AetherColors.AccentText,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = "Aether v$version available",
+                color = AetherColors.Text,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Button(
+                onClick = onUpdate,
+                enabled = !downloading,
+                colors = ButtonDefaults.buttonColors(containerColor = AetherColors.Accent),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.height(34.dp),
+            ) {
+                Text(
+                    text = if (downloading) "Updating..." else "Update",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
+                Icon(
+                    Icons.Rounded.Close,
+                    contentDescription = "Dismiss update banner",
+                    tint = AetherColors.Muted,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun CarSettingsDialog(
     autoResume: Boolean,
     keepScreenOn: Boolean,
@@ -1593,10 +1697,13 @@ private fun CarSettingsDialog(
     hasOverlayPermission: Boolean,
     totalStations: Int,
     top40Count: Int,
+    updateState: UpdateUiState,
     onToggleAutoResume: (Boolean) -> Unit,
     onToggleKeepScreenOn: (Boolean) -> Unit,
     onToggleAutoOverlay: (Boolean) -> Unit,
     onLaunchFloatingPlayer: () -> Unit,
+    onCheckUpdates: () -> Unit,
+    onInstallUpdate: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
@@ -1695,6 +1802,111 @@ private fun CarSettingsDialog(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text("Launch Floating Mini-Player Now", color = AetherColors.AccentText, fontWeight = FontWeight.SemiBold)
+                }
+
+                HorizontalDivider(color = AetherColors.Border)
+
+                // App Updates section (GitHub Releases + SHA-256 verification)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            "App Updates",
+                            color = AetherColors.AccentText,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = "v${BuildConfig.VERSION_NAME}",
+                            color = AetherColors.Muted,
+                            fontSize = 12.sp,
+                        )
+                    }
+
+                    val info = updateState.info
+                    if (updateState.downloading) {
+                        val frac = updateState.progressFraction
+                        if (frac != null) {
+                            LinearProgressIndicator(
+                                progress = { frac },
+                                color = AetherColors.Accent,
+                                trackColor = Color.White.copy(alpha = 0.14f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(99.dp)),
+                            )
+                        } else {
+                            LinearProgressIndicator(
+                                color = AetherColors.Accent,
+                                trackColor = Color.White.copy(alpha = 0.14f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(99.dp)),
+                            )
+                        }
+                        val progressLabel = if (updateState.totalBytes > 0L) {
+                            val pct = ((updateState.downloadedBytes * 100L) / updateState.totalBytes).coerceIn(0, 100)
+                            "${updateState.stage} $pct%"
+                        } else {
+                            updateState.stage
+                        }
+                        Text(progressLabel, color = AetherColors.Muted, fontSize = 12.sp)
+                    } else if (updateState.error != null) {
+                        Text(updateState.error, color = AetherColors.Danger, fontSize = 12.sp)
+                    } else if (updateState.statusMessage != null) {
+                        Text(
+                            updateState.statusMessage,
+                            color = if (info?.hasUpdate == true) AetherColors.Text else AetherColors.Success,
+                            fontSize = 12.sp,
+                        )
+                    }
+
+                    if (info?.hasUpdate == true && !info.downloadUrl.isNullOrBlank()) {
+                        val ready = updateState.readyApk?.exists() == true &&
+                            updateState.readyApk.name == info.assetName
+                        Button(
+                            onClick = onInstallUpdate,
+                            enabled = !updateState.downloading,
+                            colors = ButtonDefaults.buttonColors(containerColor = AetherColors.Accent),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(
+                                Icons.Rounded.SystemUpdate,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = when {
+                                    updateState.downloading -> "Downloading v${info.latestVersion}..."
+                                    ready -> "Install Aether v${info.latestVersion}"
+                                    else -> "Download & Update to v${info.latestVersion}"
+                                },
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = onCheckUpdates,
+                            enabled = !updateState.checking && !updateState.downloading,
+                            border = BorderStroke(1.dp, AetherColors.BorderStrong),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = if (updateState.checking) "Checking GitHub Releases..." else "Check for Updates",
+                                color = AetherColors.Text,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                    }
                 }
 
                 HorizontalDivider(color = AetherColors.Border)

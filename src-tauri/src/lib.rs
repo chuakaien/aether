@@ -2,6 +2,7 @@ mod artwork;
 mod icy_watcher;
 mod stations;
 mod stream_proxy;
+mod updater;
 
 use artwork::{fetch_artwork_url, ArtworkCache};
 use icy_watcher::{clean_now_playing, run_icy_watcher, WatcherControl};
@@ -21,6 +22,7 @@ use stations::{
     save_favorites, save_settings, search_radio_browser, Station, UserSettings,
 };
 use stream_proxy::StreamProxy;
+use updater::{check_for_update, download_and_install_update, InstallOutcome, UpdateInfo};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PlayerSnapshot {
@@ -38,6 +40,7 @@ pub struct PlayerSnapshot {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct BootstrapPayload {
+    pub app_version: String,
     pub stations: Vec<Station>,
     pub favorites: Vec<String>,
     pub settings: UserSettings,
@@ -411,6 +414,7 @@ fn get_bootstrap(app: AppHandle, state: State<'_, AppState>) -> BootstrapPayload
     let player = state.snapshot();
     let guard = state.inner.lock().unwrap();
     BootstrapPayload {
+        app_version: env!("CARGO_PKG_VERSION").to_string(),
         stations: guard.stations.clone(),
         favorites: guard.favorites.clone(),
         settings: guard.settings.clone(),
@@ -774,12 +778,38 @@ async fn search_world_stations(
     search_radio_browser(query, country).await
 }
 
+#[tauri::command]
+async fn check_app_update() -> Result<UpdateInfo, String> {
+    check_for_update().await
+}
+
+#[tauri::command]
+async fn install_app_update(
+    app: AppHandle,
+    download_url: String,
+    asset_name: String,
+    sha256_url: Option<String>,
+) -> Result<InstallOutcome, String> {
+    let outcome = download_and_install_update(&app, download_url, asset_name, sha256_url).await?;
+    if outcome.restarted {
+        emit_audio_cmd(&app, AudioCommand::Stop);
+        let app_c = app.clone();
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+            app_c.exit(0);
+        });
+    }
+    Ok(outcome)
+}
+
 fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
     let show_item = MenuItem::with_id(app, "show_main", "Open Aether", true, None::<&str>)?;
     let widget_item =
         MenuItem::with_id(app, "toggle_widget", "Toggle Now Playing Widget", true, None::<&str>)?;
     let reset_widget_item =
         MenuItem::with_id(app, "reset_widget_pos", "Reset Widget Position", true, None::<&str>)?;
+    let check_update_item =
+        MenuItem::with_id(app, "check_updates", "Check for Updates...", true, None::<&str>)?;
     let play_pause_item =
         MenuItem::with_id(app, "play_pause", "Play / Pause", true, None::<&str>)?;
     let stop_item = MenuItem::with_id(app, "stop", "Stop", true, None::<&str>)?;
@@ -799,6 +829,7 @@ fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
             &show_item,
             &widget_item,
             &reset_widget_item,
+            &check_update_item,
             &PredefinedMenuItem::separator(app)?,
             &play_pause_item,
             &stop_item,
@@ -830,6 +861,10 @@ fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
                 "reset_widget_pos" => {
                     let st = app.state::<AppState>();
                     reset_widget_position_internal(app, &st);
+                }
+                "check_updates" => {
+                    show_main_window_internal(app);
+                    let _ = app.emit_to("main", "trigger-update-check", true);
                 }
                 "play_pause" => {
                     let app_c = app.clone();
@@ -1107,6 +1142,8 @@ pub fn run() {
             hide_widget,
             show_main_window,
             search_world_stations,
+            check_app_update,
+            install_app_update,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Aether")

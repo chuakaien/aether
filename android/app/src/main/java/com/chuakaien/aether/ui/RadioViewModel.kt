@@ -2,25 +2,32 @@ package com.chuakaien.aether.ui
 
 import android.app.Application
 import android.content.ComponentName
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.chuakaien.aether.BuildConfig
 import com.chuakaien.aether.data.AppSettings
+import com.chuakaien.aether.data.AppUpdater
 import com.chuakaien.aether.data.Station
 import com.chuakaien.aether.data.StationRepository
 import com.chuakaien.aether.data.StationScope
+import com.chuakaien.aether.data.UpdateInfo
 import com.chuakaien.aether.player.PlaybackBus
 import com.chuakaien.aether.player.PlaybackUiState
 import com.chuakaien.aether.player.RadioPlaybackService
 import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
+import java.io.File
 
 data class DiscoverState(
     val query: String = "",
@@ -30,6 +37,26 @@ data class DiscoverState(
     val error: String? = null,
     val hasLoaded: Boolean = false,
 )
+
+data class UpdateUiState(
+    val checking: Boolean = false,
+    val info: UpdateInfo? = null,
+    val downloading: Boolean = false,
+    val downloadedBytes: Long = 0L,
+    val totalBytes: Long = 0L,
+    val stage: String = "",
+    val statusMessage: String? = null,
+    val error: String? = null,
+    val dismissedBanner: Boolean = false,
+    val readyApk: File? = null,
+) {
+    val progressFraction: Float?
+        get() = if (totalBytes > 0L) {
+            (downloadedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+        } else {
+            null
+        }
+}
 
 data class MainUiState(
     val selectedScope: StationScope = StationScope.TOP40,
@@ -50,6 +77,8 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
     private val _selectedScope = MutableStateFlow(repository.settings.value.lastScope)
     private val _searchQuery = MutableStateFlow("")
     private val _discover = MutableStateFlow(DiscoverState())
+    private val _updateState = MutableStateFlow(UpdateUiState())
+    val updateState: StateFlow<UpdateUiState> = _updateState.asStateFlow()
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var mediaController: MediaController? = null
@@ -114,6 +143,10 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         connectMediaController()
+        viewModelScope.launch {
+            delay(2_500L)
+            checkForUpdates(interactive = false)
+        }
     }
 
     private fun connectMediaController() {
@@ -304,6 +337,120 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setAutoOverlayOnLeave(enabled: Boolean) {
         repository.updateSettings { it.copy(autoOverlayOnLeave = enabled) }
+    }
+
+    fun checkForUpdates(interactive: Boolean) {
+        if (_updateState.value.checking || _updateState.value.downloading) return
+        _updateState.value = _updateState.value.copy(
+            checking = true,
+            error = null,
+            statusMessage = if (interactive) "Checking GitHub Releases..." else _updateState.value.statusMessage,
+        )
+        viewModelScope.launch {
+            val result = AppUpdater.checkForUpdate(
+                client = repository.httpClient,
+                currentVersion = BuildConfig.VERSION_NAME,
+            )
+            result.onSuccess { info ->
+                _updateState.value = _updateState.value.copy(
+                    checking = false,
+                    info = info,
+                    error = null,
+                    dismissedBanner = if (interactive) false else _updateState.value.dismissedBanner,
+                    statusMessage = when {
+                        info.hasUpdate -> "Aether v${info.latestVersion} is available."
+                        interactive -> "You're up to date (v${info.currentVersion})."
+                        else -> null
+                    },
+                )
+            }.onFailure { err ->
+                _updateState.value = _updateState.value.copy(
+                    checking = false,
+                    error = if (interactive) (err.message ?: "Update check failed") else null,
+                    statusMessage = if (interactive) null else _updateState.value.statusMessage,
+                )
+            }
+        }
+    }
+
+    fun dismissUpdateBanner() {
+        _updateState.value = _updateState.value.copy(dismissedBanner = true)
+    }
+
+    fun downloadAndInstallUpdate(context: Context) {
+        val current = _updateState.value
+        val info = current.info ?: return
+        if (current.downloading) return
+
+        // If already downloaded & verified, trigger install directly
+        val existing = current.readyApk
+        if (existing != null && existing.exists() && existing.name == info.assetName) {
+            triggerApkInstall(context, existing)
+            return
+        }
+
+        _updateState.value = current.copy(
+            downloading = true,
+            downloadedBytes = 0L,
+            totalBytes = info.assetSize ?: 0L,
+            stage = "Starting download...",
+            error = null,
+            statusMessage = null,
+        )
+
+        viewModelScope.launch {
+            val result = AppUpdater.downloadAndVerifyApk(
+                context = context.applicationContext,
+                client = repository.httpClient,
+                info = info,
+                onProgress = { downloaded, total, stage ->
+                    _updateState.value = _updateState.value.copy(
+                        downloadedBytes = downloaded,
+                        totalBytes = total,
+                        stage = stage,
+                    )
+                },
+            )
+            result.onSuccess { apkFile ->
+                _updateState.value = _updateState.value.copy(
+                    downloading = false,
+                    readyApk = apkFile,
+                    stage = "",
+                    statusMessage = "SHA-256 verified. Ready to install.",
+                    error = null,
+                )
+                triggerApkInstall(context, apkFile)
+            }.onFailure { err ->
+                _updateState.value = _updateState.value.copy(
+                    downloading = false,
+                    stage = "",
+                    error = err.message ?: "Update download failed",
+                )
+            }
+        }
+    }
+
+    private fun triggerApkInstall(context: Context, apkFile: File) {
+        if (!AppUpdater.canRequestPackageInstalls(context)) {
+            _updateState.value = _updateState.value.copy(
+                statusMessage = "Allow \"Install unknown apps\" for Aether, then tap Install APK.",
+            )
+            runCatching {
+                context.startActivity(AppUpdater.buildInstallUnknownAppsIntent(context))
+            }
+            return
+        }
+        runCatching {
+            context.startActivity(AppUpdater.buildInstallApkIntent(context, apkFile))
+            _updateState.value = _updateState.value.copy(
+                statusMessage = "Installer opened — tap Update to finish.",
+                error = null,
+            )
+        }.onFailure { err ->
+            _updateState.value = _updateState.value.copy(
+                error = "Could not launch installer: ${err.message}",
+            )
+        }
     }
 
     override fun onCleared() {

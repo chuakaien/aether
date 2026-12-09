@@ -51,9 +51,9 @@ Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/a
 
 | Platform | Package | Requirements & Quick Install |
 | --- | --- | --- |
-| **Android** | `Aether-v0.7.1-android.apk` | **Android 8.0+ (API 26+)**. Download the `.apk`, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md) for head unit & Android Auto setup. |
-| **Windows** *(Standalone x64)* | `Aether-v0.7.1-windows-x64.exe` | **Windows 10/11 (64-bit)**. Single standalone executable—no installer, DLLs, or VLC required. Just download and run. |
-| **macOS** *(Universal `.dmg`)* | `Aether-v0.7.1-macos-universal.dmg` | **macOS 11+ (Apple Silicon & Intel)**. Drag `Aether.app` into Applications—no VLC required. See first-launch note below. |
+| **Android** | `Aether-v0.8.0-android.apk` | **Android 8.0+ (API 26+)**. Download the `.apk`, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md) for head unit & Android Auto setup. |
+| **Windows** *(Standalone x64)* | `Aether-v0.8.0-windows-x64.exe` | **Windows 10/11 (64-bit)**. Single standalone executable—no installer, DLLs, or VLC required. Just download and run. |
+| **macOS** *(Universal `.dmg`)* | `Aether-v0.8.0-macos-universal.dmg` | **macOS 11+ (Apple Silicon & Intel)**. Drag `Aether.app` into Applications—no VLC required. See first-launch note below. |
 
 > **macOS First Launch (Unsigned Build):** If macOS says *"Apple could not verify Aether.app"*, click **Done**, open **System Settings → Privacy & Security → Security**, and click **Open Anyway** (or run `xattr -cr /Applications/Aether.app` once in Terminal). See [docs/MACOS.md](docs/MACOS.md) for details.
 
@@ -70,6 +70,7 @@ Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/a
 | **Clean Metadata & Art** | ICY / ID3 / HLS `Now Playing` cleaning + automatic high-res album art across Car UI, notifications & Android Auto *(RAM-only, zero disk cache)* | ICY & HLS ID3 `Now Playing` cleaning + automatic high-res album art in the main deck, mini widget & OS media controls *(RAM-only, zero disk cache)* |
 | **Ergonomics** | Auto-resume on launch, steering-wheel Next/Prev station zapping, Waze/Maps audio ducking, tunnel auto-reconnect, keep-screen-awake toggle | Tray / menu bar controls, macOS Dock reopen, minimize-to-mini-widget option, single-instance protection |
 | **Custom Stations** | Add custom HTTP/HTTPS/M3U8 streams & favorites *(persisted across APK upgrades)* | Add custom HTTP/HTTPS/M3U8 streams & favorites *(saved in `%APPDATA%\com.chuakaien.aether` on Windows or `~/Library/Application Support/com.chuakaien.aether` on macOS)* |
+| **In-App Updates** | Automatic GitHub Releases check, SHA-256 verification, live progress bar & 1-tap APK install | Automatic GitHub Releases check, SHA-256 verification, 1-click self-replace & restart on Windows, quarantine-free DMG auto-open on macOS |
 
 ---
 
@@ -116,7 +117,7 @@ For full prerequisites, release signing (`keystore.properties` / `AETHER_*` envi
 | [**macOS Guide**](docs/MACOS.md) | Universal `.dmg` installation, Gatekeeper first-launch note, menu bar & Dock behavior |
 | [**Android Car & Auto Guide**](docs/ANDROID_CAR.md) | Sideloading on car head units, Android Auto developer setup, steering-wheel controls & car settings |
 | [**Build & Architecture**](docs/BUILDING.md) | Repository layout, toolchain prerequisites, signing, and build commands |
-| [**Changelog**](docs/CHANGELOG.md) | Release history from `v0.7.1` back to `v0.1.0` |
+| [**Changelog**](docs/CHANGELOG.md) | Release history from `v0.8.0` back to `v0.1.0` |
 
 ---
 

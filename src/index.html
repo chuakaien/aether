@@ -19,12 +19,28 @@
           </div>
 
           <div class="topbar-actions">
+            <button class="btn btn-version" id="checkUpdateBtn" title="Check for updates">
+              <span class="update-dot" id="updateDot" hidden></span>
+              <span id="versionLabel">Updates</span>
+            </button>
             <label class="toggle-chip" title="Show floating Now Playing widget when minimizing">
               <input type="checkbox" id="widgetOnMinToggle" checked />
               <span>Widget on minimize</span>
             </label>
             <button class="btn" id="addStationBtn">+ Add Station</button>
             <button class="btn btn-primary" id="popWidgetBtn">Mini Widget</button>
+          </div>
+        </div>
+
+        <div id="updateBanner" class="update-banner" hidden>
+          <div class="update-banner-text">
+            <span class="update-badge">UPDATE</span>
+            <span id="updateBannerMsg">A newer version of Aether is available.</span>
+          </div>
+          <div class="update-banner-actions">
+            <button type="button" class="btn btn-primary" id="updateBannerNowBtn">Update Now</button>
+            <button type="button" class="btn" id="updateBannerNotesBtn">Details</button>
+            <button type="button" class="icon-btn update-dismiss" id="updateBannerDismiss" aria-label="Dismiss update notice">&#10005;</button>
           </div>
         </div>
 
@@ -177,6 +193,25 @@
         </form>
       </div>
     </div>
+
+    <!-- In-App Update Modal (Native <dialog>) -->
+    <dialog class="update-dialog" id="updateDialog" aria-labelledby="updateDialogTitle" closedby="any">
+      <div class="update-dialog-head">
+        <h1 id="updateDialogTitle">Aether Updates</h1>
+        <span class="tag" id="updateVersionTag"></span>
+      </div>
+      <div class="update-notes" id="updateNotes">Checking GitHub Releases...</div>
+      <div class="update-progress-wrap" id="updateProgressWrap" hidden>
+        <progress class="update-progress" id="updateProgress" max="100" aria-labelledby="updateStatusText"></progress>
+      </div>
+      <div class="update-status" id="updateStatusText" role="status" aria-live="polite"></div>
+      <div class="modal-foot">
+        <form method="dialog">
+          <button type="submit" class="btn" id="updateCloseBtn">Close</button>
+        </form>
+        <button type="button" class="btn btn-primary" id="updateActionBtn" hidden>Download &amp; Update</button>
+      </div>
+    </dialog>
 
     <script src="vendor/hls.min.js"></script>
     <script src="quality.js"></script>

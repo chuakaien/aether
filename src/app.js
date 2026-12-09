@@ -28,6 +28,7 @@ const listen = (ev, cb) => tauriListen(ev, cb);
 const PIN_SVG = `<svg class="pin-ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5a4.5 4.5 0 0 0-4.5 4.5c0 3.25 4.5 8.5 4.5 8.5s4.5-5.25 4.5-8.5A4.5 4.5 0 0 0 8 1.5Zm0 6.2a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4Z"/></svg>`;
 
 const state = {
+  appVersion: "",
   stations: [],
   exploreStations: [],
   favorites: new Set(),
@@ -35,6 +36,8 @@ const state = {
   scope: "all",
   query: "",
   sort: "default",
+  updateInfo: null,
+  updateInstalling: false,
 };
 
 const el = (id) => document.getElementById(id);
@@ -374,6 +377,10 @@ async function init() {
     }
 
     const boot = await invoke("get_bootstrap");
+    state.appVersion = boot?.app_version || "";
+    if (state.appVersion && el("versionLabel")) {
+      el("versionLabel").textContent = `v${state.appVersion}`;
+    }
     state.stations = Array.isArray(boot?.stations) ? boot.stations : [];
     state.favorites = new Set(Array.isArray(boot?.favorites) ? boot.favorites : []);
     state.player = boot.player;
@@ -508,6 +515,191 @@ async function init() {
     modal.classList.remove("open");
     renderStations();
   });
+
+  // In-App Updater (GitHub Releases + SHA-256 verification)
+  const updateDialog = el("updateDialog");
+  const updateProgressWrap = el("updateProgressWrap");
+  const updateProgress = el("updateProgress");
+  const updateStatusText = el("updateStatusText");
+  const updateActionBtn = el("updateActionBtn");
+  const updateCloseBtn = el("updateCloseBtn");
+
+  if (updateDialog && !("closedBy" in HTMLDialogElement.prototype)) {
+    const isOutside = (e) => {
+      const r = updateDialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    updateDialog.addEventListener("pointerdown", (e) => {
+      pressedOutside = !state.updateInstalling && isOutside(e);
+    });
+    updateDialog.addEventListener("pointerup", (e) => {
+      if (pressedOutside && !state.updateInstalling && isOutside(e)) {
+        updateDialog.close();
+      }
+      pressedOutside = false;
+    });
+  }
+
+  updateDialog?.addEventListener("cancel", (e) => {
+    if (state.updateInstalling) e.preventDefault();
+  });
+
+  function setUpdateStatus(text, tone = "") {
+    if (!updateStatusText) return;
+    updateStatusText.textContent = text;
+    updateStatusText.classList.remove("ok", "err");
+    if (tone) updateStatusText.classList.add(tone);
+  }
+
+  function renderUpdateDialog(info) {
+    if (!updateDialog) return;
+    const tagEl = el("updateVersionTag");
+    const notesEl = el("updateNotes");
+    if (!info) {
+      el("updateDialogTitle").textContent = "Checking for Updates";
+      tagEl.textContent = state.appVersion ? `v${state.appVersion}` : "";
+      notesEl.textContent = "Contacting GitHub Releases...";
+      updateProgressWrap.hidden = false;
+      updateProgress.removeAttribute("value");
+      updateActionBtn.hidden = true;
+      setUpdateStatus("");
+      return;
+    }
+
+    updateProgressWrap.hidden = true;
+    if (info.has_update) {
+      el("updateDialogTitle").textContent = `Aether v${info.latest_version} Available`;
+      tagEl.textContent = `v${info.current_version} → v${info.latest_version}`;
+      const sizeMb = info.asset_size ? ` (${(info.asset_size / 1048576).toFixed(1)} MB)` : "";
+      notesEl.textContent =
+        info.notes || `New release v${info.latest_version}${sizeMb} is ready to download.`;
+      if (info.download_url && info.asset_name) {
+        updateActionBtn.hidden = false;
+        updateActionBtn.disabled = false;
+        updateActionBtn.textContent =
+          info.platform === "macos"
+            ? `Download DMG${sizeMb}`
+            : `Update & Restart${sizeMb}`;
+      } else {
+        updateActionBtn.hidden = true;
+      }
+      setUpdateStatus("SHA-256 verified directly against GitHub Releases.");
+    } else {
+      el("updateDialogTitle").textContent = "You're Up to Date";
+      tagEl.textContent = `v${info.current_version}`;
+      notesEl.textContent = `Aether v${info.current_version} is the latest available release.`;
+      updateActionBtn.hidden = true;
+      setUpdateStatus("No updates needed.", "ok");
+    }
+  }
+
+  function openUpdateDialog() {
+    if (updateDialog && !updateDialog.open) {
+      updateDialog.showModal();
+    }
+  }
+
+  async function runUpdateCheck({ interactive = false } = {}) {
+    if (interactive) {
+      renderUpdateDialog(null);
+      openUpdateDialog();
+    }
+    try {
+      const info = await invoke("check_app_update");
+      state.updateInfo = info;
+      if (info.has_update) {
+        if (el("updateDot")) el("updateDot").hidden = false;
+        const banner = el("updateBanner");
+        if (banner && !interactive) {
+          el("updateBannerMsg").textContent = `Aether v${info.latest_version} is available (you have v${info.current_version}).`;
+          banner.hidden = false;
+        }
+      }
+      if (interactive) {
+        renderUpdateDialog(info);
+      }
+    } catch (err) {
+      if (interactive) {
+        updateProgressWrap.hidden = true;
+        el("updateDialogTitle").textContent = "Update Check Failed";
+        el("updateNotes").textContent = "Unable to check GitHub Releases right now.";
+        updateActionBtn.hidden = true;
+        setUpdateStatus(String(err), "err");
+      }
+    }
+  }
+
+  async function startUpdateInstall() {
+    const info = state.updateInfo;
+    if (!info || !info.download_url || !info.asset_name || state.updateInstalling) return;
+    state.updateInstalling = true;
+    updateActionBtn.disabled = true;
+    updateCloseBtn.disabled = true;
+    updateProgressWrap.hidden = false;
+    updateProgress.removeAttribute("value");
+    setUpdateStatus("Starting download...");
+    openUpdateDialog();
+
+    try {
+      const outcome = await invoke("install_app_update", {
+        downloadUrl: info.download_url,
+        assetName: info.asset_name,
+        sha256Url: info.sha256_url || null,
+      });
+      updateProgress.value = 100;
+      setUpdateStatus(outcome.message || "Update complete!", "ok");
+      if (!outcome.restarted) {
+        state.updateInstalling = false;
+        updateCloseBtn.disabled = false;
+        updateActionBtn.hidden = true;
+        if (el("updateBanner")) el("updateBanner").hidden = true;
+      }
+    } catch (err) {
+      state.updateInstalling = false;
+      updateActionBtn.disabled = false;
+      updateCloseBtn.disabled = false;
+      updateProgressWrap.hidden = true;
+      setUpdateStatus(String(err), "err");
+    }
+  }
+
+  await listen("update-progress", (event) => {
+    const p = event.payload;
+    if (!p) return;
+    updateProgressWrap.hidden = false;
+    if (p.total > 0) {
+      updateProgress.value = Math.min(100, Math.max(0, p.percent || 0));
+    } else {
+      updateProgress.removeAttribute("value");
+    }
+    setUpdateStatus(p.message || "");
+  });
+
+  await listen("trigger-update-check", () => {
+    runUpdateCheck({ interactive: true });
+  });
+
+  el("checkUpdateBtn")?.addEventListener("click", () => {
+    runUpdateCheck({ interactive: true });
+  });
+  el("updateBannerNotesBtn")?.addEventListener("click", () => {
+    renderUpdateDialog(state.updateInfo);
+    openUpdateDialog();
+  });
+  el("updateBannerNowBtn")?.addEventListener("click", () => {
+    renderUpdateDialog(state.updateInfo);
+    startUpdateInstall();
+  });
+  el("updateBannerDismiss")?.addEventListener("click", () => {
+    if (el("updateBanner")) el("updateBanner").hidden = true;
+  });
+  updateActionBtn?.addEventListener("click", startUpdateInstall);
+
+  // Silent background check 2.5s after launch
+  setTimeout(() => {
+    runUpdateCheck({ interactive: false });
+  }, 2500);
   } catch (err) {
     showUiError(`Failed to load stations: ${err && err.message ? err.message : err}`);
   }
