@@ -156,13 +156,22 @@ jobs:
       - name: Build macOS Universal DMG
         env:
           CI: true
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: npx tauri build --target universal-apple-darwin --bundles dmg
+          RAW_APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          RAW_APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          RAW_APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          RAW_APPLE_ID: ${{ secrets.APPLE_ID }}
+          RAW_APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          RAW_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$RAW_APPLE_CERTIFICATE" ]; then
+            export APPLE_CERTIFICATE="$RAW_APPLE_CERTIFICATE"
+            export APPLE_CERTIFICATE_PASSWORD="$RAW_APPLE_CERTIFICATE_PASSWORD"
+            export APPLE_SIGNING_IDENTITY="$RAW_APPLE_SIGNING_IDENTITY"
+            export APPLE_ID="$RAW_APPLE_ID"
+            export APPLE_PASSWORD="$RAW_APPLE_PASSWORD"
+            export APPLE_TEAM_ID="$RAW_APPLE_TEAM_ID"
+          fi
+          npx tauri build --target universal-apple-darwin --bundles dmg
 
       - name: Stage macOS Universal DMG
         run: |

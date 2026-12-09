@@ -802,10 +802,6 @@ fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
 
     if let Some(ic) = icon {
         builder = builder.icon(ic);
-        #[cfg(target_os = "macos")]
-        {
-            builder = builder.icon_as_template(false);
-        }
     }
     builder.build(app)?;
     Ok(())
