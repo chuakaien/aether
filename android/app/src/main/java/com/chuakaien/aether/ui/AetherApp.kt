@@ -79,6 +79,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
@@ -552,7 +553,15 @@ private fun CarNowPlayingDock(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
-                            StatusPill(status = playback.status, reconnectAttempt = playback.reconnectAttempt)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                if (playback.isActive && playback.streamKbs != null) {
+                                    LiveSpeedPill(streamKbs = playback.streamKbs)
+                                }
+                                StatusPill(status = playback.status, reconnectAttempt = playback.reconnectAttempt)
+                            }
                         }
                     } else {
                         Row(
@@ -570,7 +579,15 @@ private fun CarNowPlayingDock(
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                StatusPill(status = playback.status, reconnectAttempt = playback.reconnectAttempt)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    StatusPill(status = playback.status, reconnectAttempt = playback.reconnectAttempt)
+                                    if (playback.isActive && playback.streamKbs != null) {
+                                        LiveSpeedPill(streamKbs = playback.streamKbs)
+                                    }
+                                }
                                 Text(
                                     text = station?.name ?: "Pick a Station",
                                     color = AetherColors.Text,
@@ -1293,7 +1310,15 @@ private fun ExpandedNowPlayingDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    StatusPill(status = playback.status, reconnectAttempt = playback.reconnectAttempt)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        StatusPill(status = playback.status, reconnectAttempt = playback.reconnectAttempt)
+                        if (playback.isActive && playback.streamKbs != null) {
+                            LiveSpeedPill(streamKbs = playback.streamKbs)
+                        }
+                    }
                     IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
                         Icon(Icons.Rounded.Close, contentDescription = "Close", tint = AetherColors.Muted)
                     }
@@ -1403,6 +1428,35 @@ private fun ExpandedNowPlayingDialog(
 }
 
 @Composable
+private fun LiveSpeedPill(streamKbs: Float) {
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = Color.White.copy(alpha = 0.08f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(5.dp)
+                    .clip(CircleShape)
+                    .background(AetherColors.Success),
+            )
+            Text(
+                text = String.format(java.util.Locale.US, "%.1f KB/s", streamKbs),
+                color = AetherColors.Text,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
 private fun EqualizerBadge(
     status: PlaybackStatus,
     size: Dp,
@@ -1411,7 +1465,7 @@ private fun EqualizerBadge(
 ) {
     if (artwork != null) {
         Surface(
-            shape = RoundedCornerShape(cornerRadius),
+            shape = RectangleShape,
             color = AetherColors.Card,
             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
             shadowElevation = if (size >= 120.dp) 10.dp else 2.dp,

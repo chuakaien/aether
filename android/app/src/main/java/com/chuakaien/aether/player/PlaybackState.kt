@@ -21,6 +21,8 @@ data class PlaybackUiState(
     val nowPlaying: String? = null,
     val artworkUrl: String? = null,
     val artworkBitmap: Bitmap? = null,
+    val streamKbs: Float? = null,
+    val streamKbps: Int? = null,
     val errorMessage: String? = null,
     val reconnectAttempt: Int = 0,
     val queueSize: Int = 0,

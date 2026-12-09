@@ -15,6 +15,9 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
@@ -45,6 +48,8 @@ import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.math.roundToInt
 
 @OptIn(UnstableApi::class)
 class RadioPlaybackService : MediaLibraryService() {
@@ -58,8 +63,14 @@ class RadioPlaybackService : MediaLibraryService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var reconnectJob: Job? = null
     private var artworkJob: Job? = null
+    private var telemetryJob: Job? = null
     private var reconnectAttempts = 0
     private var lastArtworkTrack: String? = null
+
+    // Live network throughput counter (bytes downloaded across direct & HLS segments)
+    private val transferredBytes = AtomicLong(0L)
+    @Volatile
+    private var telemetryResetToken = 0L
 
     // Station cache keyed by mediaId so ephemeral Discover stations resolve cleanly too
     private val stationCache = LinkedHashMap<String, Station>()
@@ -77,8 +88,25 @@ class RadioPlaybackService : MediaLibraryService() {
             .followSslRedirects(true)
             .build()
 
+        val transferListener = object : TransferListener {
+            override fun onTransferInitializing(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) {}
+            override fun onTransferStart(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) {}
+            override fun onBytesTransferred(
+                source: DataSource,
+                dataSpec: DataSpec,
+                isNetwork: Boolean,
+                bytesTransferred: Int,
+            ) {
+                if (isNetwork && bytesTransferred > 0) {
+                    transferredBytes.addAndGet(bytesTransferred.toLong())
+                }
+            }
+            override fun onTransferEnd(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) {}
+        }
+
         val dataSourceFactory = OkHttpDataSource.Factory(okHttp)
             .setUserAgent(StationRepository.USER_AGENT)
+            .setTransferListener(transferListener)
 
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
@@ -120,6 +148,86 @@ class RadioPlaybackService : MediaLibraryService() {
         mediaLibrarySession = MediaLibrarySession.Builder(this, carPlayer, libraryCallback)
             .setSessionActivity(sessionActivityPendingIntent)
             .build()
+
+        startTelemetryTicker()
+    }
+
+    private fun resetTelemetryWindow() {
+        telemetryResetToken += 1L
+        PlaybackBus.update {
+            if (it.streamKbs != null || it.streamKbps != null) {
+                it.copy(streamKbs = null, streamKbps = null)
+            } else {
+                it
+            }
+        }
+    }
+
+    private fun startTelemetryTicker() {
+        telemetryJob?.cancel()
+        telemetryJob = serviceScope.launch {
+            val window = ArrayDeque<Pair<Long, Long>>() // (timestampMs, totalBytes)
+            var lastToken = telemetryResetToken
+            while (true) {
+                delay(1_500L)
+                val curToken = telemetryResetToken
+                val active = exoPlayer.playWhenReady &&
+                    exoPlayer.currentMediaItem != null &&
+                    (exoPlayer.playbackState == Player.STATE_READY ||
+                        exoPlayer.playbackState == Player.STATE_BUFFERING)
+
+                if (!active || curToken != lastToken) {
+                    window.clear()
+                    lastToken = curToken
+                    if (!active) {
+                        PlaybackBus.update {
+                            if (it.streamKbs != null || it.streamKbps != null) {
+                                it.copy(streamKbs = null, streamKbps = null)
+                            } else {
+                                it
+                            }
+                        }
+                    } else {
+                        window.addLast(System.currentTimeMillis() to transferredBytes.get())
+                    }
+                    continue
+                }
+
+                val now = System.currentTimeMillis()
+                val total = transferredBytes.get()
+                if (window.isEmpty()) {
+                    window.addLast(now to total)
+                    continue
+                }
+                window.addLast(now to total)
+                // Keep a ~6-second sliding window so HLS burst downloads average smoothly
+                while (window.size > 5) {
+                    window.removeFirst()
+                }
+
+                val oldest = window.first()
+                val elapsedSec = (now - oldest.first) / 1000.0
+                val deltaBytes = (total - oldest.second).coerceAtLeast(0L)
+                val measuredKbs = if (elapsedSec >= 0.5 && deltaBytes > 0L) {
+                    (((deltaBytes / elapsedSec) / 1000.0) * 10.0).roundToInt() / 10.0f
+                } else {
+                    null
+                }
+                val liveKbps = exoPlayer.audioFormat?.bitrate
+                    ?.takeIf { it > 0 }
+                    ?.let { (it + 500) / 1000 }
+
+                PlaybackBus.update { cur ->
+                    val nextKbs = measuredKbs ?: cur.streamKbs
+                    val nextKbps = liveKbps ?: cur.streamKbps
+                    if (cur.streamKbs != nextKbs || cur.streamKbps != nextKbps) {
+                        cur.copy(streamKbs = nextKbs, streamKbps = nextKbps)
+                    } else {
+                        cur
+                    }
+                }
+            }
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? {
@@ -136,6 +244,7 @@ class RadioPlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         reconnectJob?.cancel()
         artworkJob?.cancel()
+        telemetryJob?.cancel()
         serviceScope.cancel()
         mediaLibrarySession?.run {
             player.release()
@@ -186,6 +295,7 @@ class RadioPlaybackService : MediaLibraryService() {
             cancelReconnect()
             artworkJob?.cancel()
             lastArtworkTrack = null
+            resetTelemetryWindow()
             val station = mediaItem?.let { stationFromMediaItem(it) }
             carPlayer.updateStationContext(station, null, null)
             if (station != null) {
@@ -197,6 +307,8 @@ class RadioPlaybackService : MediaLibraryService() {
                     nowPlaying = null,
                     artworkUrl = null,
                     artworkBitmap = null,
+                    streamKbs = null,
+                    streamKbps = null,
                     errorMessage = null,
                     reconnectAttempt = 0,
                     queueSize = exoPlayer.mediaItemCount,
@@ -235,6 +347,7 @@ class RadioPlaybackService : MediaLibraryService() {
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             if (!playWhenReady) {
                 cancelReconnect()
+                resetTelemetryWindow()
             }
             PlaybackBus.update {
                 it.copy(

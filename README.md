@@ -33,8 +33,8 @@ Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/a
 
 | Platform | Package | Requirements & Quick Install |
 | --- | --- | --- |
-| **Android** | `Aether-v0.5.2-android.apk` | **Android 8.0+ (API 26+)**. Download the `.apk`, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md) for head unit & Android Auto setup. |
-| **Windows** *(Standalone x64)* | `Aether-v0.5.2-windows-x64.exe` | **Windows 10/11 (64-bit)**. Single standalone executable—no installer, DLLs, or VLC required. Just download and run. |
+| **Android** | `Aether-v0.5.3-android.apk` | **Android 8.0+ (API 26+)**. Download the `.apk`, allow *Install unknown apps*, and tap to install. See the [Android Car & Auto Guide](docs/ANDROID_CAR.md) for head unit & Android Auto setup. |
+| **Windows** *(Standalone x64)* | `Aether-v0.5.3-windows-x64.exe` | **Windows 10/11 (64-bit)**. Single standalone executable—no installer, DLLs, or VLC required. Just download and run. |
 
 ---
 
@@ -44,7 +44,7 @@ Grab the latest builds from [**GitHub Releases**](https://github.com/chuakaien/a
 | --- | --- | --- |
 | **Curated Catalog** | 108 live-verified stations auto-synced from `stations.json` + **Top 40** tab (22 global CHR stations) | Identical 108-station catalog + **Top 40** tab + quality-tier sorting (`HD` / `High` / `Std` / `Low`) |
 | **Global Discovery** | Search **45,000+ stations** via Radio Browser with country filters & one-tap save | Search **45,000+ stations** via Radio Browser with country filters & one-tap save |
-| **Audio Engine** | **Media3 ExoPlayer** + HLS + OkHttp *(fully self-contained)* | Built-in **WebView2 Audio + `hls.js`** + Rust stream proxy *(fully self-contained)* with live `KB/s` & `kbps` telemetry |
+| **Audio Engine** | **Media3 ExoPlayer** + HLS + OkHttp *(fully self-contained)* with live `KB/s` telemetry | Built-in **WebView2 Audio + `hls.js`** + Rust stream proxy *(fully self-contained)* with live `KB/s` & `kbps` telemetry |
 | **Interface** | Landscape **Car Split Dashboard**, adaptive portrait phone UI, **Android Auto** browse tree | High-contrast dark UI, floating always-on-top mini widget, system tray quick-tune |
 | **Clean Metadata & Art** | ICY / ID3 / HLS `Now Playing` cleaning + automatic high-res album art across Car UI, notifications & Android Auto *(RAM-only, zero disk cache)* | ICY & HLS ID3 `Now Playing` cleaning + automatic high-res album art in the main deck, mini widget & Windows media overlay *(RAM-only, zero disk cache)* |
 | **Driving Ergonomics** | Auto-resume on launch, steering-wheel Next/Prev station zapping, Waze/Maps audio ducking, tunnel auto-reconnect, keep-screen-awake toggle | Global tray controls, minimize-to-mini-widget option, single-instance protection |
@@ -94,7 +94,7 @@ For full prerequisites, release signing (`keystore.properties` / `AETHER_*` envi
 | [**Station Catalog**](docs/STATIONS.md) | Full regional breakdown of all 108 curated stations, Top 40 slice, and Discover search |
 | [**Android Car & Auto Guide**](docs/ANDROID_CAR.md) | Sideloading on car head units, Android Auto developer setup, steering-wheel controls & car settings |
 | [**Build & Architecture**](docs/BUILDING.md) | Repository layout, toolchain prerequisites, signing, and build commands |
-| [**Changelog**](docs/CHANGELOG.md) | Release history from `v0.5.2` back to `v0.1.0` |
+| [**Changelog**](docs/CHANGELOG.md) | Release history from `v0.5.3` back to `v0.1.0` |
 
 ---
 
