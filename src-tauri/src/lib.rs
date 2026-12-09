@@ -208,6 +208,51 @@ fn show_main_window_internal(app: &AppHandle) {
     }
 }
 
+#[cfg(target_os = "windows")]
+fn apply_dark_titlebar(window: &tauri::WebviewWindow) {
+    use std::ffi::c_void;
+    #[link(name = "dwmapi")]
+    extern "system" {
+        fn DwmSetWindowAttribute(
+            hwnd: *mut c_void,
+            dw_attribute: u32,
+            pv_attribute: *const c_void,
+            cb_attribute: u32,
+        ) -> i32;
+    }
+
+    if let Ok(hwnd) = window.hwnd() {
+        let raw_hwnd = hwnd.0 as *mut c_void;
+        let dark_mode: i32 = 1;
+        // COLORREF is 0x00BBGGRR: #1C1C1E -> 0x001E1C1C, #F5F5F7 -> 0x00F7F5F5
+        let caption_color: u32 = 0x001E_1C1C;
+        let text_color: u32 = 0x00F7_F5F5;
+        unsafe {
+            // DWMWA_USE_IMMERSIVE_DARK_MODE (20)
+            let _ = DwmSetWindowAttribute(
+                raw_hwnd,
+                20,
+                &dark_mode as *const _ as *const c_void,
+                std::mem::size_of::<i32>() as u32,
+            );
+            // DWMWA_CAPTION_COLOR (35) — Windows 11+
+            let _ = DwmSetWindowAttribute(
+                raw_hwnd,
+                35,
+                &caption_color as *const _ as *const c_void,
+                std::mem::size_of::<u32>() as u32,
+            );
+            // DWMWA_TEXT_COLOR (36) — Windows 11+
+            let _ = DwmSetWindowAttribute(
+                raw_hwnd,
+                36,
+                &text_color as *const _ as *const c_void,
+                std::mem::size_of::<u32>() as u32,
+            );
+        }
+    }
+}
+
 fn show_widget_internal(app: &AppHandle, state: &AppState) {
     if let Some(widget) = app.get_webview_window("widget") {
         let need_pos = {
@@ -737,6 +782,11 @@ pub fn run() {
 
             app.manage(state);
             setup_tray(handle, &all_stations)?;
+
+            #[cfg(target_os = "windows")]
+            if let Some(main_win) = app.get_webview_window("main") {
+                apply_dark_titlebar(&main_win);
+            }
 
             // Poll local proxy throughput for live KB/s and bitrate telemetry
             let poll_app = handle.clone();

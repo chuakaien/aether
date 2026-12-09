@@ -18,6 +18,7 @@
         "minHeight": 580,
         "center": true,
         "visible": true,
+        "theme": "Dark",
         "additionalBrowserArgs": "--autoplay-policy=no-user-gesture-required"
       },
       {
@@ -33,6 +34,7 @@
         "resizable": false,
         "skipTaskbar": true,
         "visible": false,
+        "theme": "Dark",
         "additionalBrowserArgs": "--autoplay-policy=no-user-gesture-required"
       }
     ],
