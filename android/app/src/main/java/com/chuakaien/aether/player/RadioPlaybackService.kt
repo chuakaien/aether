@@ -44,6 +44,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import java.util.concurrent.CopyOnWriteArraySet
@@ -56,6 +57,7 @@ class RadioPlaybackService : MediaLibraryService() {
 
     private lateinit var repository: StationRepository
     private lateinit var artworkResolver: ArtworkResolver
+    private lateinit var overlayController: FloatingOverlayController
     private lateinit var exoPlayer: ExoPlayer
     private lateinit var carPlayer: CarRadioPlayer
     private var mediaLibrarySession: MediaLibrarySession? = null
@@ -149,7 +151,109 @@ class RadioPlaybackService : MediaLibraryService() {
             .setSessionActivity(sessionActivityPendingIntent)
             .build()
 
+        overlayController = FloatingOverlayController(
+            context = this,
+            repository = repository,
+            onTogglePlayPause = { handleOverlayTogglePlayPause() },
+            onSkipPrevious = { handleOverlaySkip(-1) },
+            onSkipNext = { handleOverlaySkip(1) },
+            onToggleFavorite = { st -> repository.toggleFavorite(st.id) },
+            onPlayStation = { st, list -> handleOverlayPlayStation(st, list) },
+        )
+
+        activeInstance = this
+
+        serviceScope.launch {
+            combine(PlaybackBus.state, repository.favorites) { state, favs ->
+                state to favs
+            }.collect { (state, favs) ->
+                overlayController.render(state, favs)
+            }
+        }
+
         startTelemetryTicker()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_SHOW_OVERLAY -> showFloatingOverlay(startCollapsed = false)
+            ACTION_HIDE_OVERLAY -> hideFloatingOverlay()
+            ACTION_APP_FOREGROUND -> hideFloatingOverlay()
+            ACTION_APP_BACKGROUND -> handleAppBackgrounded()
+        }
+        return super.onStartCommand(intent, flags, startId)
+    }
+
+    private fun showFloatingOverlay(startCollapsed: Boolean = false) {
+        if (::overlayController.isInitialized) {
+            overlayController.show(startCollapsed = startCollapsed)
+        }
+    }
+
+    private fun hideFloatingOverlay() {
+        if (::overlayController.isInitialized) {
+            overlayController.hide()
+        }
+    }
+
+    private fun handleAppBackgrounded() {
+        if (
+            ::overlayController.isInitialized &&
+            repository.settings.value.autoOverlayOnLeave &&
+            PlaybackBus.state.value.isActive &&
+            overlayController.canDrawOverlays()
+        ) {
+            overlayController.show()
+        }
+    }
+
+    private fun handleOverlayTogglePlayPause() {
+        val state = PlaybackBus.state.value
+        if (state.isActive) {
+            exoPlayer.pause()
+        } else if (exoPlayer.mediaItemCount > 0) {
+            exoPlayer.prepare()
+            exoPlayer.play()
+        } else {
+            val scopeStations = repository.stationsForScope(repository.settings.value.lastScope)
+                .ifEmpty { repository.stations.value }
+            val fallback = repository.settings.value.lastStationId?.let { repository.findStationById(it) }
+                ?: scopeStations.firstOrNull()
+            if (fallback != null) {
+                handleOverlayPlayStation(fallback, scopeStations)
+            }
+        }
+    }
+
+    private fun handleOverlaySkip(direction: Int) {
+        if (exoPlayer.mediaItemCount > 1) {
+            if (direction >= 0) carPlayer.seekToNext() else carPlayer.seekToPrevious()
+            exoPlayer.prepare()
+            exoPlayer.play()
+        } else {
+            val list = repository.stationsForScope(repository.settings.value.lastScope)
+                .ifEmpty { repository.stations.value }
+            if (list.isNotEmpty()) {
+                val curId = PlaybackBus.state.value.station?.id
+                val idx = list.indexOfFirst { it.id == curId }
+                val target = if (direction >= 0) {
+                    list[(idx + 1) % list.size]
+                } else {
+                    if (idx <= 0) list.last() else list[idx - 1]
+                }
+                handleOverlayPlayStation(target, list)
+            }
+        }
+    }
+
+    private fun handleOverlayPlayStation(station: Station, list: List<Station>) {
+        val queue = if (list.any { it.id == station.id }) list else listOf(station) + list
+        val startIndex = queue.indexOfFirst { it.id == station.id }.coerceAtLeast(0)
+        val items = queue.map { stationToMediaItem(it) }
+        exoPlayer.setMediaItems(items, startIndex, 0L)
+        exoPlayer.prepare()
+        exoPlayer.play()
+        repository.recordLastPlayed(station.id)
     }
 
     private fun resetTelemetryWindow() {
@@ -242,6 +346,12 @@ class RadioPlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        if (activeInstance === this) {
+            activeInstance = null
+        }
+        if (::overlayController.isInitialized) {
+            overlayController.hide()
+        }
         reconnectJob?.cancel()
         artworkJob?.cancel()
         telemetryJob?.cancel()
@@ -777,6 +887,42 @@ class RadioPlaybackService : MediaLibraryService() {
         private const val ROOT_ID = "aether_root"
         private const val CAT_PREFIX = "cat:"
         private const val MAX_RECONNECT_ATTEMPTS = 5
+
+        private const val ACTION_SHOW_OVERLAY = "com.chuakaien.aether.action.SHOW_OVERLAY"
+        private const val ACTION_HIDE_OVERLAY = "com.chuakaien.aether.action.HIDE_OVERLAY"
+        private const val ACTION_APP_FOREGROUND = "com.chuakaien.aether.action.APP_FOREGROUND"
+        private const val ACTION_APP_BACKGROUND = "com.chuakaien.aether.action.APP_BACKGROUND"
+
+        @Volatile
+        private var activeInstance: RadioPlaybackService? = null
+
+        fun showOverlay(context: android.content.Context) {
+            val running = activeInstance
+            if (running != null) {
+                running.showFloatingOverlay(startCollapsed = false)
+            } else {
+                runCatching {
+                    context.startService(
+                        Intent(context, RadioPlaybackService::class.java).apply {
+                            action = ACTION_SHOW_OVERLAY
+                        }
+                    )
+                }
+            }
+        }
+
+        fun hideOverlay() {
+            activeInstance?.hideFloatingOverlay()
+        }
+
+        fun onAppForegroundChanged(inForeground: Boolean) {
+            val running = activeInstance ?: return
+            if (inForeground) {
+                running.hideFloatingOverlay()
+            } else {
+                running.handleAppBackgrounded()
+            }
+        }
 
         const val EXTRA_URL = "station_url"
         const val EXTRA_NAME = "station_name"

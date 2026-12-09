@@ -1,6 +1,7 @@
 package com.chuakaien.aether.ui
 
 import android.graphics.Bitmap
+import android.provider.Settings
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -47,6 +48,7 @@ import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Search
@@ -82,6 +84,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -116,8 +119,13 @@ private val DISCOVER_COUNTRIES = listOf(
 )
 
 @Composable
-fun AetherApp(viewModel: RadioViewModel) {
+fun AetherApp(
+    viewModel: RadioViewModel,
+    onLaunchFloatingPlayer: () -> Unit = {},
+    onRequestOverlayPermission: () -> Unit = {},
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var showAddDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
 
@@ -147,6 +155,7 @@ fun AetherApp(viewModel: RadioViewModel) {
                 onDeleteCustom = viewModel::deleteCustomStation,
                 onOpenAdd = { showAddDialog = true },
                 onOpenSettings = { showSettingsDialog = true },
+                onLaunchFloatingPlayer = onLaunchFloatingPlayer,
             )
         } else {
             PhonePortraitLayout(
@@ -164,6 +173,7 @@ fun AetherApp(viewModel: RadioViewModel) {
                 onDeleteCustom = viewModel::deleteCustomStation,
                 onOpenAdd = { showAddDialog = true },
                 onOpenSettings = { showSettingsDialog = true },
+                onLaunchFloatingPlayer = onLaunchFloatingPlayer,
             )
         }
     }
@@ -182,10 +192,22 @@ fun AetherApp(viewModel: RadioViewModel) {
         CarSettingsDialog(
             autoResume = state.settings.autoResumeOnOpen,
             keepScreenOn = state.settings.keepScreenOn,
+            autoOverlayOnLeave = state.settings.autoOverlayOnLeave,
+            hasOverlayPermission = Settings.canDrawOverlays(context),
             totalStations = state.totalStations,
             top40Count = state.top40Count,
             onToggleAutoResume = viewModel::setAutoResume,
             onToggleKeepScreenOn = viewModel::setKeepScreenOn,
+            onToggleAutoOverlay = { enabled ->
+                viewModel.setAutoOverlayOnLeave(enabled)
+                if (enabled && !Settings.canDrawOverlays(context)) {
+                    onRequestOverlayPermission()
+                }
+            },
+            onLaunchFloatingPlayer = {
+                showSettingsDialog = false
+                onLaunchFloatingPlayer()
+            },
             onDismiss = { showSettingsDialog = false },
         )
     }
@@ -208,6 +230,7 @@ private fun CarDashboardLayout(
     onDeleteCustom: (String) -> Unit,
     onOpenAdd: () -> Unit,
     onOpenSettings: () -> Unit,
+    onLaunchFloatingPlayer: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -228,6 +251,7 @@ private fun CarDashboardLayout(
             onToggleFavorite = { state.playback.station?.let(onToggleFavorite) },
             onOpenAdd = onOpenAdd,
             onOpenSettings = onOpenSettings,
+            onLaunchFloatingPlayer = onLaunchFloatingPlayer,
         )
 
         // Right Station Browser
@@ -293,6 +317,7 @@ private fun PhonePortraitLayout(
     onDeleteCustom: (String) -> Unit,
     onOpenAdd: () -> Unit,
     onOpenSettings: () -> Unit,
+    onLaunchFloatingPlayer: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         // Header
@@ -305,6 +330,13 @@ private fun PhonePortraitLayout(
         ) {
             BrandMark()
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                IconButton(onClick = onLaunchFloatingPlayer) {
+                    Icon(
+                        Icons.Rounded.PictureInPictureAlt,
+                        contentDescription = "Float over Maps",
+                        tint = AetherColors.AccentText,
+                    )
+                }
                 IconButton(onClick = onOpenAdd) {
                     Icon(Icons.Rounded.Add, contentDescription = "Add station", tint = AetherColors.Text)
                 }
@@ -402,6 +434,7 @@ private fun CarNowPlayingDock(
     onToggleFavorite: () -> Unit,
     onOpenAdd: () -> Unit,
     onOpenSettings: () -> Unit,
+    onLaunchFloatingPlayer: () -> Unit,
 ) {
     val station = playback.station
     val isLive = playback.status == PlaybackStatus.PLAYING
@@ -446,6 +479,22 @@ private fun CarNowPlayingDock(
                 ) {
                     BrandMark()
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Surface(
+                            onClick = onLaunchFloatingPlayer,
+                            shape = RoundedCornerShape(10.dp),
+                            color = AetherColors.AccentSoft,
+                            border = BorderStroke(1.dp, AetherColors.Accent.copy(alpha = 0.45f)),
+                            modifier = Modifier.size(40.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Rounded.PictureInPictureAlt,
+                                    contentDescription = "Float over Maps",
+                                    tint = AetherColors.AccentText,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
                         Surface(
                             onClick = onOpenAdd,
                             shape = RoundedCornerShape(10.dp),
@@ -1540,10 +1589,14 @@ private fun EqualizerBadge(
 private fun CarSettingsDialog(
     autoResume: Boolean,
     keepScreenOn: Boolean,
+    autoOverlayOnLeave: Boolean,
+    hasOverlayPermission: Boolean,
     totalStations: Int,
     top40Count: Int,
     onToggleAutoResume: (Boolean) -> Unit,
     onToggleKeepScreenOn: (Boolean) -> Unit,
+    onToggleAutoOverlay: (Boolean) -> Unit,
+    onLaunchFloatingPlayer: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
@@ -1556,7 +1609,10 @@ private fun CarSettingsDialog(
         },
         title = { Text("Car & Playback Settings", fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1597,6 +1653,48 @@ private fun CarSettingsDialog(
                         onCheckedChange = onToggleKeepScreenOn,
                         colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AetherColors.Accent),
                     )
+                }
+
+                HorizontalDivider(color = AetherColors.Border)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text("Auto-float over Maps / Waze", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Text(
+                            if (hasOverlayPermission) {
+                                "Automatically show the floating mini-player when switching away while playing."
+                            } else {
+                                "Show a floating mini-player over Google Maps or Waze. Requires \"Display over other apps\" permission."
+                            },
+                            color = if (hasOverlayPermission) AetherColors.Muted else AetherColors.AccentText,
+                            fontSize = 12.sp,
+                        )
+                    }
+                    Switch(
+                        checked = autoOverlayOnLeave,
+                        onCheckedChange = onToggleAutoOverlay,
+                        colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AetherColors.Accent),
+                    )
+                }
+
+                Button(
+                    onClick = onLaunchFloatingPlayer,
+                    colors = ButtonDefaults.buttonColors(containerColor = AetherColors.AccentSoft),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(
+                        Icons.Rounded.PictureInPictureAlt,
+                        contentDescription = null,
+                        tint = AetherColors.AccentText,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("Launch Floating Mini-Player Now", color = AetherColors.AccentText, fontWeight = FontWeight.SemiBold)
                 }
 
                 HorizontalDivider(color = AetherColors.Border)

@@ -19,6 +19,7 @@ import java.util.concurrent.TimeUnit
 data class AppSettings(
     val autoResumeOnOpen: Boolean = true,
     val keepScreenOn: Boolean = true,
+    val autoOverlayOnLeave: Boolean = false,
     val lastStationId: String? = null,
     val lastScope: StationScope = StationScope.TOP40,
 )
@@ -161,9 +162,29 @@ class StationRepository private constructor(private val appContext: Context) {
         prefs.edit()
             .putBoolean(KEY_AUTO_RESUME, next.autoResumeOnOpen)
             .putBoolean(KEY_KEEP_SCREEN_ON, next.keepScreenOn)
+            .putBoolean(KEY_AUTO_OVERLAY_ON_LEAVE, next.autoOverlayOnLeave)
             .putString(KEY_LAST_STATION_ID, next.lastStationId)
             .putString(KEY_LAST_SCOPE, next.lastScope.key)
             .apply()
+    }
+
+    fun getOverlayPosition(defaultX: Int, defaultY: Int): Pair<Int, Int> {
+        val x = prefs.getInt(KEY_OVERLAY_X, defaultX)
+        val y = prefs.getInt(KEY_OVERLAY_Y, defaultY)
+        return x to y
+    }
+
+    fun saveOverlayPosition(x: Int, y: Int) {
+        prefs.edit()
+            .putInt(KEY_OVERLAY_X, x)
+            .putInt(KEY_OVERLAY_Y, y)
+            .apply()
+    }
+
+    fun getOverlayCollapsed(): Boolean = prefs.getBoolean(KEY_OVERLAY_COLLAPSED, false)
+
+    fun saveOverlayCollapsed(collapsed: Boolean) {
+        prefs.edit().putBoolean(KEY_OVERLAY_COLLAPSED, collapsed).apply()
     }
 
     fun recordLastPlayed(stationId: String) {
@@ -251,16 +272,21 @@ class StationRepository private constructor(private val appContext: Context) {
         return AppSettings(
             autoResumeOnOpen = prefs.getBoolean(KEY_AUTO_RESUME, true),
             keepScreenOn = prefs.getBoolean(KEY_KEEP_SCREEN_ON, true),
+            autoOverlayOnLeave = prefs.getBoolean(KEY_AUTO_OVERLAY_ON_LEAVE, false),
             lastStationId = prefs.getString(KEY_LAST_STATION_ID, null),
             lastScope = StationScope.fromKey(prefs.getString(KEY_LAST_SCOPE, StationScope.TOP40.key)),
         )
     }
 
     companion object {
-        const val USER_AGENT = "Aether/0.5.4 (Android Car)"
+        const val USER_AGENT = "Aether/0.6.0 (Android Car)"
         private const val PREFS_NAME = "aether_prefs"
         private const val KEY_AUTO_RESUME = "auto_resume_on_open"
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
+        private const val KEY_AUTO_OVERLAY_ON_LEAVE = "auto_overlay_on_leave"
+        private const val KEY_OVERLAY_X = "overlay_x"
+        private const val KEY_OVERLAY_Y = "overlay_y"
+        private const val KEY_OVERLAY_COLLAPSED = "overlay_collapsed"
         private const val KEY_LAST_STATION_ID = "last_station_id"
         private const val KEY_LAST_SCOPE = "last_scope"
 

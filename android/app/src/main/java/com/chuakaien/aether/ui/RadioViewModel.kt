@@ -302,6 +302,10 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
         repository.updateSettings { it.copy(keepScreenOn = enabled) }
     }
 
+    fun setAutoOverlayOnLeave(enabled: Boolean) {
+        repository.updateSettings { it.copy(autoOverlayOnLeave = enabled) }
+    }
+
     override fun onCleared() {
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
