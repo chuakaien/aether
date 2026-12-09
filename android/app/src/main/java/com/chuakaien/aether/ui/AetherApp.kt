@@ -364,7 +364,7 @@ private fun PhonePortraitLayout(
             )
         }
 
-        // Bottom Apple Music-style Mini Player Bar
+        // Bottom Mini Player Bar
         PortraitNowPlayingBar(
             playback = state.playback,
             isFavorite = state.playback.station?.id?.let { it in state.favorites } == true,

@@ -5,7 +5,7 @@
 | Path | Description |
 | --- | --- |
 | [`stations.json`](../stations.json) | Single source of truth for all 108 curated radio stations (shared by Windows, macOS, and Android) |
-| [`src/`](../src/) | Desktop frontend (vanilla HTML / CSS / JS, Apple Music Dark theme, main window & floating mini widget) |
+| [`src/`](../src/) | Desktop frontend (vanilla HTML / CSS / JS, high-contrast dark theme, main window & floating mini widget) |
 | [`src-tauri/`](../src-tauri/) | Desktop Rust + Tauri v2 backend (`libVLC` dynamic loader, ICY metadata watcher, Radio Browser client, system tray) |
 | [`android/`](../android/) | Native Android app (Kotlin, Jetpack Compose, Media3 ExoPlayer + HLS + OkHttp, `MediaLibraryService` for Android Auto) |
 | [`docs/`](./) | Project documentation |
