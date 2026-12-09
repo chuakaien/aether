@@ -32,6 +32,14 @@ npx tauri build --no-bundle
 ```
 - Binary output: `src-tauri/target/release/aether.exe` (fully self-contained when built with MSVC—no VLC or external DLLs required).
 
+### macOS Universal Build (Apple Silicon + Intel `.dmg`)
+```bash
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+npx tauri build --target universal-apple-darwin --bundles dmg
+```
+- Bundle output: `src-tauri/target/universal-apple-darwin/release/bundle/dmg/Aether_<version>_universal.dmg`.
+- Optional Apple Developer signing & notarization in CI uses standard Tauri secrets (`APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`); when omitted, builds are ad-hoc signed.
+
 ### Rust Unit Tests
 ```bash
 cd src-tauri

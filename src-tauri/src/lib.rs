@@ -7,9 +7,11 @@ use artwork::{fetch_artwork_url, ArtworkCache};
 use icy_watcher::{clean_now_playing, run_icy_watcher, WatcherControl};
 use serde::Serialize;
 use std::sync::{Arc, Mutex};
+#[cfg(not(target_os = "macos"))]
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem, Submenu},
-    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    tray::TrayIconBuilder,
     AppHandle, Emitter, Manager, PhysicalPosition, State, WindowEvent,
 };
 use tokio::sync::Mutex as AsyncMutex;
@@ -731,7 +733,7 @@ fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
     let mut builder = TrayIconBuilder::with_id("main-tray")
         .menu(&menu)
         .tooltip("Aether")
-        .show_menu_on_left_click(false)
+        .show_menu_on_left_click(cfg!(target_os = "macos"))
         .on_menu_event(|app, event| {
             let id = event.id().as_ref().to_string();
             match id.as_str() {
@@ -776,6 +778,7 @@ fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
             }
         })
         .on_tray_icon_event(|tray, event| {
+            #[cfg(not(target_os = "macos"))]
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
                 button_state: MouseButtonState::Up,
@@ -793,10 +796,16 @@ fn setup_tray(app: &AppHandle, stations: &[Station]) -> tauri::Result<()> {
                     }
                 }
             }
+            #[cfg(target_os = "macos")]
+            let _ = (tray, event);
         });
 
     if let Some(ic) = icon {
         builder = builder.icon(ic);
+        #[cfg(target_os = "macos")]
+        {
+            builder = builder.icon_as_template(false);
+        }
     }
     builder.build(app)?;
     Ok(())
@@ -975,6 +984,14 @@ pub fn run() {
             show_main_window,
             search_world_stations,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Aether");
+        .build(tauri::generate_context!())
+        .expect("error while building Aether")
+        .run(|app, event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = event {
+                show_main_window_internal(app);
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _ = (app, event);
+        });
 }

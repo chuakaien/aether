@@ -1,9 +1,10 @@
 # Changelog
 
-All notable changes to **Aether** across Windows Desktop and Android are documented here.
+All notable changes to **Aether** across Windows, macOS, and Android are documented here.
 
 | Version | Date | Highlights |
 | --- | :---: | --- |
+| **[`v0.7.0`](https://github.com/chuakaien/aether/releases/tag/v0.7.0)** | 2026-12-09 | **macOS Universal Support (Apple Silicon & Intel):** Added full macOS build & release support (`Aether-v0.7.0-macos-universal.dmg`, macOS 11+); generated `icon.icns` and Retina `@2x` icon assets, added `Info.plist` (`NSAllowsLocalNetworking` + Music app category), enabled `macOSPrivateApi` for the transparent floating Mini Widget, added native macOS menu bar tray click and Dock icon reopen (`RunEvent::Reopen`), hardened WKWebView HLS playback (disabling Blob workers on Apple WebKit with automatic native AVFoundation HLS fallback), and added automated macOS Universal DMG CI & Release workflows |
 | **[`v0.6.1`](https://github.com/chuakaien/aether/releases/tag/v0.6.1)** | 2026-12-09 | **Compact Floating Car Mini-Bar:** Redesigned the Android floating overlay into a slim 2-row mini-bar (~92dp tall, half the height of `v0.6.0`) with inline compact Prev / Play-Pause / Next controls beside sharp 46dp album art so more of Google Maps / Waze stays visible |
 | **[`v0.6.0`](https://github.com/chuakaien/aether/releases/tag/v0.6.0)** | 2026-12-09 | **Android Floating Mini-Player over Maps & Waze:** Added a draggable `SYSTEM_ALERT_WINDOW` floating car overlay (`FloatingOverlayController`) so Aether works alongside Google Maps or Waze even on head units without split-screen—featuring sharp square album art, scrolling `Now Playing` title, live `KB/s`, Prev/Play-Pause/Next/Favorite controls, a 1-tap Favorites/Top 40/All station drawer, a collapse-to-bubble toggle, persisted screen position, and an optional **Auto-float over Maps / Waze** setting |
 | **[`v0.5.4`](https://github.com/chuakaien/aether/releases/tag/v0.5.4)** | 2026-12-09 | **Windows Startup Race Fix:** Registered `AppState` on `tauri::Builder` before WebView window creation and lazily hydrated user settings/catalog on first access, eliminating the intermittent `state not managed for field 'state' on command 'get_bootstrap'` error on cold launches |

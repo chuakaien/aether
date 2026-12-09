@@ -189,6 +189,19 @@
     });
   }
 
+  const isAppleWebKit =
+    typeof navigator !== "undefined" &&
+    /Apple/i.test(navigator.vendor || "") &&
+    !/Chrome|Edg/i.test(navigator.userAgent || "");
+
+  function supportsNativeHls(el) {
+    if (!el || typeof el.canPlayType !== "function") return false;
+    return Boolean(
+      el.canPlayType("application/vnd.apple.mpegurl") ||
+        el.canPlayType("audio/mpegurl")
+    );
+  }
+
   function startHls(sessionId, proxyUrl) {
     teardownPlayback();
     activeIsHls = true;
@@ -200,7 +213,7 @@
     }
 
     const instance = new HlsCtor({
-      enableWorker: true,
+      enableWorker: !isAppleWebKit,
       lowLatencyMode: false,
       backBufferLength: 30,
       liveSyncDurationCount: 3,
@@ -266,6 +279,13 @@
           instance.recoverMediaError();
           return;
         }
+      }
+
+      // On macOS WKWebView / Safari, fall back once to native AVFoundation HLS if hls.js fails
+      if (!triedFallback && supportsNativeHls(el)) {
+        triedFallback = true;
+        startDirect(sessionId, proxyUrl);
+        return;
       }
 
       teardownPlayback();
